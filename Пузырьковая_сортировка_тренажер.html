@@ -1,0 +1,757 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Ручная трассировка трёх вариантов пузырьковой сортировки и задание на восстановление алгоритма.">
+<title>Пузырьковая сортировка · Информатика и ИИ</title>
+<style>
+:root {
+  color-scheme: light;
+  --ink:#172640; --muted:#4e5f77; --blue:#1754bd; --deep:#102746; --paper:#edf3f9;
+  --white:#fff; --line:#d5e0ec; --soft:#e7effa; --green:#125c43; --green-bg:#dcf3e7;
+  --amber:#ae6b11; --amber-bg:#fff1c9; --radius:18px;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:20px}
+body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.55 "Segoe UI",system-ui,sans-serif}
+h1,h2,h3,p,ol,dl,dd{margin:0}
+h1,h2,h3{line-height:1.1;letter-spacing:-.035em}
+h1{font-size:clamp(2.5rem,6.2vw,5rem);font-weight:780;margin:.23em 0 .15em}
+h2{font-size:clamp(1.65rem,3vw,2.45rem)}
+h3{font-size:1.25rem}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid #286dea;outline-offset:4px}
+.shell{width:min(1200px,calc(100% - 72px));margin-inline:auto}
+header{border-bottom:1px solid var(--line);background:#fff}
+.brand{display:flex;align-items:center;gap:11px;min-height:60px;font-weight:750}
+.brand-icon{display:grid;place-items:center;background:var(--deep);color:#fff;width:32px;height:32px;border-radius:8px;font-family:monospace}
+.hero{padding:35px 0 28px}
+.eyebrow{font-weight:750;letter-spacing:.095em;text-transform:uppercase;color:#24529a;font-size:.875rem}
+.lead{color:var(--muted);font-size:clamp(1.05rem,2vw,1.35rem)}
+.rules{counter-reset:rule;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:20px 0 0;padding:0;list-style:none}
+.rules li{counter-increment:rule;display:flex;gap:11px;align-items:start;background:#fff;border:1px solid var(--line);border-radius:12px;padding:13px 14px}
+.rules li::before{content:counter(rule);flex:none;background:var(--soft);color:var(--blue);width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:750}
+.rules strong{display:block}
+.laboratory{padding-bottom:30px}
+.lab-top{margin-bottom:12px;display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap}
+.initial-list{color:var(--muted)}
+code,.item-value,.metric dd,.trace-list{font-family:"Cascadia Code","Consolas","Liberation Mono",monospace}
+.mode-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+button{font:inherit;font-weight:700;border:1px solid #b9cade;border-radius:9px;background:#fff;color:var(--ink);padding:8px 13px;min-height:44px;cursor:pointer}
+button:hover:not(:disabled){background:#e9f1fc;border-color:#7394c4}
+button:disabled{cursor:default;color:#677991;background:#f2f6fa}
+.mode-nav button{text-align:left;display:flex;align-items:center;gap:9px}
+.mode-nav button[aria-pressed="true"]{background:var(--deep);color:#fff;border-color:var(--deep)}
+.mode-number{width:26px;height:26px;display:grid;place-items:center;font-size:.875rem;background:#e6edf7;border-radius:50%;color:#234167;flex:none}
+.mode-nav button[aria-pressed="true"] .mode-number{background:#365781;color:#fff}
+.demo{display:grid;grid-template-columns:minmax(0,2fr) minmax(270px,1fr);gap:12px}
+.board,.stats,.trace,.reflection,.comparison,.ordering{border-radius:var(--radius);border:1px solid var(--line);background:#fff}
+.board,.stats,.reflection,.comparison,.ordering{padding:19px 23px}
+.board-top{display:flex;align-items:start;justify-content:space-between;gap:10px}
+.board-top h3{margin-bottom:4px}
+.mode-info{color:var(--muted)}
+.pass-badge{background:var(--soft);color:#183e79;border-radius:8px;padding:5px 9px;font-weight:750;white-space:nowrap;font-size:.9rem}
+.tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(6px,1.65vw,15px);list-style:none;padding:0;margin:17px 0 7px}
+.tile{position:relative;min-width:0;text-align:center}
+.item-value{
+  display:grid;place-items:center;min-height:clamp(53px,7.2vw,88px);
+  border:2px solid #b9cdec;border-radius:12px;background:#e3edfc;color:#163e7b;font-weight:760;
+  font-size:clamp(1.5rem,5vw,3rem);position:relative;transition:background .14s,border-color .14s
+}
+.item-value.fixed{background:var(--green-bg);border-color:#65b597;color:var(--green)}
+.item-value.active{outline:3px solid #cf8a22;outline-offset:2px}
+.item-value.active:not(.fixed){background:var(--amber-bg);border-color:#e6ba60;color:#603a06}
+.item-value.moving{z-index:2}
+.index{display:block;color:var(--muted);font-size:.875rem;padding:3px 0 0}
+.legend{display:flex;flex-wrap:wrap;column-gap:17px;row-gap:4px;margin:6px 0 13px;color:var(--muted);font-size:.875rem}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.swatch{width:12px;height:12px;border-radius:3px;display:inline-block}
+.swatch.compare{background:var(--amber-bg);border:2px solid #c47c14}
+.swatch.fixed{background:var(--green-bg);border:2px solid #409577}
+.controls{display:flex;flex-wrap:wrap;gap:7px}
+.primary{color:#fff;background:var(--blue);border-color:var(--blue)}
+.primary:hover:not(:disabled){background:#104591;color:#fff}
+.stats{background:var(--deep);border-color:var(--deep);color:#fff;display:flex;flex-direction:column}
+.stats h3{margin-bottom:7px}
+.metric-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 11px}
+.metric{background:#203f66;border-radius:9px;padding:6px 10px}
+.metric dt{font-size:.875rem;color:#e0ebfb}
+.metric dd{font-size:2rem;line-height:1.25;font-weight:730}
+.step-message{display:grid;gap:3px;border-left:3px solid #f1b85a;padding-left:10px;min-height:62px}
+.step-note{font-size:.9rem;color:#d3e4fa}
+.total-line{font-size:.9rem;color:#d3e4fa;margin-top:auto;padding-top:9px}
+.trace{margin-top:12px;padding:15px 0 0;overflow:hidden}
+.trace>h3{padding:0 23px 11px}
+.scroll-table{overflow-x:auto}
+.trace .scroll-table{max-height:350px;overflow:auto}
+.trace thead th{position:sticky;top:0;z-index:1}
+button[aria-disabled="true"]{cursor:wait}
+table{border-collapse:collapse;width:100%;text-align:left}
+th,td{padding:8px 11px;border-block-end:1px solid var(--line)}
+th:first-child,td:first-child{padding-inline-start:23px}
+th:last-child,td:last-child{padding-inline-end:23px}
+thead th{background:#e7effa;color:#243e64;font-size:.91rem}
+.trace tbody tr:last-child td,.comparison tbody tr:last-child td{border-bottom:0}
+.trace-list{white-space:nowrap}
+.pass-total td{background:#eaf6ef;color:#16553f;font-weight:700}
+.yes,.no{display:inline-block;min-width:34px;text-align:center;font-weight:700;border-radius:5px;background:#e8f1fc;color:#214576}
+.yes{background:#fff0c6;color:#78500b}
+.reflection,.comparison,.ordering{margin-top:18px}
+.reflection{border-left:4px solid #2b67ba}
+.reflection h3,.comparison h2,.ordering h2{margin-bottom:9px}
+.reflection ol{padding-left:23px;margin:7px 0 11px}
+.reflection li+li{margin-top:4px}
+details{margin:9px 0 14px}
+summary{cursor:pointer;color:#1a50a5;font-weight:700}
+details p{padding-top:5px;color:var(--muted)}
+.comparison{padding:19px 0 0;overflow:hidden}
+.comparison h2,.comparison p{padding-inline:23px}
+.comparison p{margin:8px 0 12px;color:var(--muted)}
+.comparison tbody tr:last-child{background:#eaf6ef}
+.ordering>p{color:var(--muted)}
+.commands{margin:13px 0 12px;padding:0;list-style:none;display:grid;gap:6px;counter-reset:command}
+.command{counter-increment:command;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:9px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:#f6f9fd}
+.command::before{content:counter(command);background:#e4eefd;color:#254778;border-radius:6px;width:27px;height:27px;display:grid;place-items:center;font-weight:700}
+.command[draggable="true"]{cursor:grab}
+.command.dragging{opacity:.5}
+.command.drop-target{outline:2px solid var(--blue)}
+.command-actions{display:flex;gap:5px}
+.command-actions button{min-width:44px;padding:0;font-size:1.15rem}
+.check-result{margin-top:8px;min-height:1.6em;font-weight:700;color:var(--blue)}
+.check-result.ok{color:var(--green)}
+.diagram{border-top:1px solid var(--line);margin-top:14px;padding-top:14px}
+.diagram h3{margin-bottom:8px}
+.diagram-scroll{overflow-x:auto}
+.diagram svg{display:block;margin:0 auto;width:min(100%,960px);min-width:680px;height:auto;font:16px "Segoe UI",sans-serif;color:var(--ink)}
+.diagram .node{fill:#e8f1fb;stroke:#4675b3;stroke-width:1.6}
+.diagram .loop{fill:#e8eafa;stroke:#5968ad;stroke-width:1.6}
+.diagram .loop-code{font-family:"Cascadia Code",Consolas,"Liberation Mono",monospace;font-weight:700}
+.diagram .decision{fill:#fff0c8;stroke:#aa761f;stroke-width:1.6}
+.diagram .terminal{fill:#def3e9;stroke:#448b70;stroke-width:1.6}
+.diagram .connector{fill:none;stroke:#26466d;stroke-width:1.8;marker-end:url(#arrowhead)}
+.diagram .junction{fill:#26466d}
+.diagram .lane-title{font-size:18px;font-weight:750}
+.diagram .lane-divider{stroke:#d5e0ec;stroke-width:1.5}
+.diagram text{fill:#152b4a;text-anchor:middle}
+.diagram .edge-text{font-size:14px;font-weight:700;paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round}
+footer{border-top:1px solid var(--line);color:var(--muted);padding:13px 0;font-size:.875rem}
+@media(max-width:800px){
+  .shell{width:calc(100% - 32px)}.demo{grid-template-columns:minmax(0,1fr) minmax(245px,.65fr)}
+  .board,.stats,.reflection,.ordering{padding:15px}.board-top{flex-wrap:wrap}.rules li{padding:10px}
+}
+@media(max-width:610px){
+  .rules,.demo{grid-template-columns:1fr}.hero{padding-top:24px}.lab-top{align-items:start}
+  .mode-nav{grid-template-columns:1fr}.mode-nav button{min-height:40px}
+  .trace th:first-child,.trace td:first-child,.comparison th:first-child,.comparison td:first-child{padding-inline-start:12px}
+  .trace>h3,.comparison h2,.comparison p{padding-inline:12px}
+  .command{grid-template-columns:auto 1fr}.command-actions{grid-column:2;justify-self:end}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="shell brand"><span class="brand-icon" aria-hidden="true">[]</span>Информатика и ИИ · 10 класс</div></header>
+<main class="shell">
+  <section class="hero" aria-labelledby="page-title">
+    <p class="eyebrow">Алгоритмы сортировки</p>
+    <h1 id="page-title">Пузырьковая сортировка</h1>
+    <p class="lead">Упорядочим числа по возрастанию, сравнивая соседние элементы.</p>
+    <ol class="rules">
+      <li><div><strong>Сравниваем слева направо</strong>Начинаем с первой пары. Затем сдвигаемся на одну позицию вправо.</div></li>
+      <li><div><strong>Меняем местами при необходимости</strong>Если левое число больше правого, выполняем обмен. При равенстве обмена нет.</div></li>
+      <li><div><strong>Повторяем проходы</strong>Один проход — серия сравнений соседних пар. В базовом варианте для пяти чисел выполняем четыре полных прохода.</div></li>
+    </ol>
+  </section>
+
+  <section class="laboratory" aria-labelledby="lab-title">
+    <div class="lab-top">
+      <h2 id="lab-title">Пошаговая демонстрация</h2>
+      <p class="initial-list">Исходный список <code>[5, 3, 8, 4, 6]</code></p>
+    </div>
+    <div class="mode-nav" role="group" aria-label="Варианты алгоритма">
+      <button type="button" data-mode="0" aria-pressed="true"><span class="mode-number">1</span>Полный проход</button>
+      <button type="button" data-mode="1" aria-pressed="false" disabled><span class="mode-number">2</span>Сокращённый проход</button>
+      <button type="button" data-mode="2" aria-pressed="false" disabled><span class="mode-number">3</span>Ранняя остановка</button>
+    </div>
+    <section class="demo" aria-labelledby="mode-title">
+      <div class="board">
+        <div class="board-top">
+          <div><h3 id="mode-title" tabindex="-1">Без оптимизации</h3><p class="mode-info" id="mode-info">Каждый раз проходим весь список.</p></div>
+          <span class="pass-badge" id="pass-badge">Проход 1 · шаг 0</span>
+        </div>
+        <ol id="tiles" class="tiles" aria-label="Состояние списка"></ol>
+        <div class="legend">
+          <span><i class="swatch compare"></i>Сравниваемая пара</span>
+          <span><i class="swatch fixed"></i>Окончательная позиция</span>
+        </div>
+        <div class="controls">
+          <button id="next-step" type="button" class="primary">Следующий шаг</button>
+          <button id="back-step" type="button" disabled>На шаг назад</button>
+          <button id="reset-run" type="button">С начала</button>
+          <button id="show-questions" type="button" hidden>К вопросам</button>
+        </div>
+      </div>
+      <aside class="stats" aria-labelledby="stats-title">
+        <h3 id="stats-title">За текущий проход</h3>
+        <dl class="metric-row">
+          <div class="metric"><dt>Сравнения</dt><dd id="pass-comparisons">0</dd></div>
+          <div class="metric"><dt>Обмены</dt><dd id="pass-swaps">0</dd></div>
+        </dl>
+        <div class="step-message" role="status" aria-live="polite" aria-atomic="true">
+          <strong id="step-message">Готово к первому сравнению</strong>
+          <p class="step-note" id="step-note">Нажмите «Следующий шаг».</p>
+        </div>
+        <p class="total-line" id="run-total">Всего сравнений: 0 · обменов: 0</p>
+      </aside>
+    </section>
+
+    <section class="trace" aria-labelledby="trace-title">
+      <h3 id="trace-title">Таблица трассировки</h3>
+      <div class="scroll-table" tabindex="0" aria-label="Прокрутка таблицы трассировки">
+        <table>
+          <thead><tr><th scope="col">№ прохода</th><th scope="col">Шаг</th><th scope="col">Сравниваемые элементы</th><th scope="col">Обмен</th><th scope="col">Состояние списка</th></tr></thead>
+          <tbody id="trace-body"><tr><td colspan="5">Строки появятся после выполнения шагов.</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="questions" class="reflection" hidden aria-labelledby="questions-title">
+      <h3 id="questions-title" tabindex="-1">Что заметили?</h3>
+      <ol id="questions-list"></ol>
+      <details id="question-details"><summary>Проверить вывод</summary><p id="question-answer"></p></details>
+      <button id="continue" type="button" class="primary"></button>
+    </section>
+
+    <section id="comparison" class="comparison" hidden aria-labelledby="comparison-title">
+      <h2 id="comparison-title" tabindex="-1">Сравнение трёх вариантов</h2>
+      <p>Сопоставьте число проходов и операций на одном и том же исходном списке.</p>
+      <div class="scroll-table" tabindex="0" aria-label="Прокрутка таблицы сравнения">
+        <table>
+          <thead><tr><th scope="col">Вариант</th><th scope="col">Проходы</th><th scope="col">Сравнения по проходам</th><th scope="col">Всего сравнений</th><th scope="col">Всего обменов</th></tr></thead>
+          <tbody id="comparison-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="ordering" class="ordering" hidden aria-labelledby="ordering-title">
+      <h2 id="ordering-title">Составьте словесный алгоритм</h2>
+      <p>Расположите команды так, чтобы по ним можно было написать функцию <code>buble_sort(num)</code> и вызвать её для введённого списка. Используйте кнопки перемещения или перетащите команды.</p>
+      <ol id="commands" class="commands"></ol>
+      <div class="controls">
+        <button id="check-order" type="button" class="primary">Проверить порядок</button>
+        <button id="reset-order" type="button">Сбросить порядок</button>
+      </div>
+      <p id="check-result" class="check-result" role="status"></p>
+      <section id="diagram" class="diagram" hidden aria-labelledby="diagram-title">
+        <h3 id="diagram-title" tabindex="-1">Блок-схема алгоритма</h3>
+        <div class="diagram-scroll" tabindex="0" aria-label="Прокрутка блок-схемы">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 930" role="img" aria-labelledby="svg-title svg-desc">
+            <title id="svg-title">Пузырьковая сортировка на Python</title>
+            <desc id="svg-desc">Слева показана функция buble_sort(num). Вычисляем длину списка n. Для каждого i из range(n) сбрасываем swap в False и выполняем внутренний цикл. Для каждого j из range(n - i - 1) сравниваем соседние элементы. Если левый элемент больше правого, обмениваем их и устанавливаем swap в True. Когда диапазон j исчерпан, проверяем swap. При False выполняем break и возвращаем num. Иначе берём следующее i. Если диапазон i исчерпан, также возвращаем num. Справа показана основная программа, которая считывает spisok, вызывает функцию и выводит результат.</desc>
+            <defs><marker id="arrowhead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10Z" fill="#26466d"/></marker></defs>
+
+            <text class="lane-title" x="320" y="25">Функция buble_sort(num)</text>
+            <text class="lane-title" x="767" y="25">Основная программа</text>
+            <path class="lane-divider" d="M615 39V887"/>
+
+            <path class="connector" d="M320 74V102"/>
+            <path class="connector" d="M320 145V174"/>
+            <path class="connector" d="M320 244V272"/>
+            <path class="connector" d="M320 318V345"/>
+            <path class="connector" d="M320 417V446"/>
+            <path class="connector" d="M320 518V545"/>
+            <path class="connector" d="M320 605V632H94V381H177"/>
+            <path class="connector" d="M180 482H130V632"/>
+            <path class="connector" d="M463 381H501V734H466"/>
+            <path class="connector" d="M320 772V811"/>
+            <path class="connector" d="M174 734H40V209H177"/>
+            <path class="connector" d="M463 209H582V834H435"/>
+            <path class="connector" d="M320 857V877"/>
+            <circle class="junction" cx="130" cy="632" r="3"/>
+
+            <rect class="terminal" x="237" y="38" width="166" height="36" rx="18"/>
+            <text x="320" y="61">Начало функции</text>
+            <rect class="node" x="199" y="102" width="242" height="43"/>
+            <text x="320" y="129">n ← len(num)</text>
+            <path class="loop" d="M202 174H438L463 209 438 244H202L177 209Z"/>
+            <text class="loop-code" x="320" y="214">for i in range(n):</text>
+            <rect class="node" x="199" y="272" width="242" height="46"/>
+            <text x="320" y="300">swap ← False</text>
+            <path class="loop" d="M202 345H438L463 381 438 417H202L177 381Z"/>
+            <text class="loop-code" x="320" y="386">for j in range(n - i - 1):</text>
+            <path class="decision" d="M320 446 460 482 320 518 180 482Z"/>
+            <text x="320" y="487">num[j] &gt; num[j + 1]?</text>
+            <rect class="node" x="148" y="545" width="344" height="60"/>
+            <text x="320" y="568">num[j], num[j + 1] ← num[j + 1], num[j]</text>
+            <text x="320" y="591">swap ← True</text>
+            <path class="decision" d="M320 696 466 734 320 772 174 734Z"/>
+            <text x="320" y="739">swap == False?</text>
+            <rect class="node" x="205" y="811" width="230" height="46"/>
+            <text x="320" y="839">return num</text>
+            <rect class="terminal" x="246" y="877" width="148" height="36" rx="18"/>
+            <text x="320" y="900">Конец функции</text>
+
+            <text class="edge-text" x="365" y="263">Есть i</text>
+            <text class="edge-text" x="522" y="200">Нет i</text>
+            <text class="edge-text" x="365" y="436">Есть j</text>
+            <text class="edge-text" x="485" y="370">Нет j</text>
+            <text class="edge-text" x="341" y="536">Да</text>
+            <text class="edge-text" x="155" y="475">Нет</text>
+            <text class="edge-text" x="150" y="725">Нет</text>
+            <text class="edge-text" x="369" y="796">Да · break</text>
+
+            <path class="connector" d="M767 132V164"/>
+            <path class="connector" d="M767 218V249"/>
+            <path class="connector" d="M767 309V341"/>
+            <path class="connector" d="M767 391V425"/>
+            <rect class="terminal" x="702" y="96" width="130" height="36" rx="18"/>
+            <text x="767" y="119">Начало</text>
+            <path class="node" d="M666 164H884L866 218H648Z"/>
+            <text x="767" y="187">Ввести целые числа</text>
+            <text x="767" y="207">через пробел в spisok</text>
+            <rect class="node" x="644" y="249" width="246" height="60"/>
+            <path d="M658 250V308M876 250V308" stroke="#4675b3" stroke-width="1.6"/>
+            <text x="767" y="273">Вызвать buble_sort(spisok)</text>
+            <text x="767" y="295">Получить список</text>
+            <path class="node" d="M666 341H884L866 391H648Z"/>
+            <text x="767" y="371">Вывести результат</text>
+            <rect class="terminal" x="702" y="425" width="130" height="36" rx="18"/>
+            <text x="767" y="448">Конец</text>
+          </svg>
+        </div>
+        <p>При каждом возврате к заголовку <code>for</code> Python берёт следующее значение из <code>range(...)</code>. Когда значения заканчиваются, выполнение продолжается после цикла.</p>
+      </section>
+    </section>
+    <noscript><p>Для пошаговой демонстрации включите JavaScript в браузере.</p></noscript>
+  </section>
+</main>
+<footer><div class="shell">Информатика и ИИ · Пузырьковая сортировка</div></footer>
+<script>
+'use strict';
+
+const initialList = [5, 3, 8, 4, 6];
+const modes = [
+  {
+    title: 'Без оптимизации', information: 'Все соседние пары сравниваются на каждом проходе.',
+    shorten: false, early: false,
+    questions: [
+      'Какое число после первого прохода стоит справа? Нужно ли снова проверять его на втором проходе?',
+      'Какое число занимает окончательную позицию после второго прохода? Какие позиции теперь можно пропустить?',
+      'Сколько сравнений понадобится на втором и третьем проходах, если не трогать элементы на зелёных позициях?'
+    ],
+    answer: 'После первого прохода на своё место встаёт 8, после второго — ещё и 6. В следующем проходе рабочая часть короче на один элемент, поэтому нужно на одно сравнение меньше. Здесь получится 4, 3, 2 и 1 сравнение.',
+    next: 'Проверить сокращение прохода'
+  },
+  {
+    title: 'С сокращением прохода', information: 'После прохода исключаем крайнюю правую позицию из рабочей части.',
+    shorten: true, early: false,
+    questions: [
+      'После какого прохода список уже выглядит отсортированным? Были ли на этом проходе обмены?',
+      'На каком проходе впервые не произошло ни одного обмена? Что это говорит о порядке в рабочей части списка?',
+      'Нужно ли выполнять четвёртый проход, если третий целиком прошёл без обменов?'
+    ],
+    answer: 'Список упорядочен после второго прохода, но на нём был обмен. Третий проход подтверждает порядок: обе пары уже расположены правильно. Если весь проход завершился без обменов, сортировку можно остановить.',
+    next: 'Проверить раннюю остановку'
+  },
+  {
+    title: 'С сокращением прохода и ранней остановкой', information: 'Сокращаем рабочую часть и завершаем работу после прохода без обменов.',
+    shorten: true, early: true,
+    questions: [
+      'На каком проходе сработала ранняя остановка?',
+      'Какое сравнение удалось пропустить? Изменилось ли общее число обменов?'
+    ],
+    answer: 'Ранняя остановка сработала после третьего прохода. Четвёртый проход с одной парой не понадобился. Всего по-прежнему четыре обмена.',
+    next: 'Сравнить три варианта'
+  },
+];
+
+function buildRun(input, mode) {
+  const values = input.slice();
+  const steps = [];
+  const passes = [];
+  let totalSwaps = 0;
+
+  for (let pass = 1; pass < values.length; pass++) {
+    const limit = mode.shorten ? values.length - pass : values.length - 1;
+    let swaps = 0;
+    for (let index = 0; index < limit; index++) {
+      const before = values.slice();
+      const left = values[index];
+      const right = values[index + 1];
+      const exchange = left > right;
+      if (exchange) {
+        [values[index], values[index + 1]] = [right, left];
+        swaps++;
+        totalSwaps++;
+      }
+      const passFinished = index + 1 === limit;
+      const earlyStop = passFinished && mode.early && swaps === 0;
+      const finished = earlyStop || (passFinished && pass === values.length - 1);
+      const fixedCount = finished ? values.length : passFinished ? pass : pass - 1;
+      steps.push({
+        pass, step: index + 1, index, before, after: values.slice(), left, right,
+        exchange, swaps, totalSwaps, passFinished, earlyStop, finished, fixedCount,
+      });
+    }
+    passes.push({ pass, comparisons: limit, swaps });
+    if (steps.at(-1).earlyStop) break;
+  }
+  return { steps, passes, totalSwaps };
+}
+
+const commands = [
+  'Считайте целые числа через пробел в список spisok. Передайте этот список в функцию buble_sort как параметр num.',
+  'В функции определите длину списка n. Используйте внешний цикл for: для каждого i из range(n) выполните один проход сортировки.',
+  'В начале каждого прохода внешнего цикла установите swap = False.',
+  'Внутри прохода используйте цикл for: для каждого j из range(n - i - 1) сравните num[j] и num[j + 1].',
+  'Если num[j] больше num[j + 1], поменяйте их местами и установите swap = True. Продолжите внутренний цикл.',
+  'После завершения внутреннего цикла проверьте swap. Если swap == False, прервите внешний цикл командой break. Иначе переходите к следующему значению i.',
+  'После выхода из внешнего цикла верните список num из функции.',
+  'В основной программе выведите результат, полученный от функции.',
+];
+
+function createLesson() {
+  const byId = id => document.getElementById(id);
+  const modeButtons = [...document.querySelectorAll('[data-mode]')];
+  const tiles = byId('tiles');
+  const board = Array.from({ length: initialList.length }, (_, index) => {
+    const item = document.createElement('li');
+    const number = document.createElement('span');
+    const label = document.createElement('span');
+    item.className = 'tile';
+    number.className = 'item-value';
+    label.className = 'index';
+    label.textContent = 'Индекс ' + index;
+    label.setAttribute('aria-hidden', 'true');
+    item.append(number, label);
+    tiles.append(item);
+    return number;
+  });
+  const next = byId('next-step');
+  const back = byId('back-step');
+  const reset = byId('reset-run');
+  const ask = byId('show-questions');
+  const questionPanel = byId('questions');
+  const questionDetails = byId('question-details');
+  const comparison = byId('comparison');
+  const trace = byId('trace-body');
+  const traceScroll = trace.closest('.scroll-table');
+  const orderPanel = byId('ordering');
+  const diagram = byId('diagram');
+  const orderList = byId('commands');
+  const orderFeedback = byId('check-result');
+  const nextActivity = byId('continue');
+  const runs = modes.map(mode => buildRun(initialList, mode));
+  const cursors = modes.map(() => 0);
+  const initialOrder = [4, 7, 2, 6, 1, 0, 5, 3];
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let modeIndex = 0;
+  let unlocked = 0;
+  let busy = false;
+  let compared = false;
+  let order = initialOrder.slice();
+  let draggedCommand = null;
+  const listText = values => '[' + values.join(', ') + ']';
+
+  function paintTiles(values, fixedCount, pairIndex = -2) {
+    board.forEach((cell, index) => {
+      const fixed = index >= values.length - fixedCount;
+      const active = index === pairIndex || index === pairIndex + 1;
+      cell.textContent = values[index];
+      cell.classList.toggle('fixed', fixed);
+      cell.classList.toggle('active', active);
+      cell.setAttribute('aria-label', values[index] + (fixed ? ', окончательная позиция' : '') + (active ? ', сравниваемый элемент' : ''));
+    });
+  }
+
+  function addRow(values, totalRow = false) {
+    const row = document.createElement('tr');
+    if (totalRow) row.className = 'pass-total';
+    values.forEach((value, index) => {
+      const cell = document.createElement('td');
+      if (totalRow) {
+        cell.colSpan = index === 0 ? 2 : 3;
+        cell.textContent = value;
+      } else if (index === 3) {
+        const badge = document.createElement('span');
+        badge.className = value === 'Да' ? 'yes' : 'no';
+        badge.textContent = value;
+        cell.append(badge);
+      } else {
+        if (index === 4) cell.className = 'trace-list';
+        cell.textContent = value;
+      }
+      row.append(cell);
+    });
+    trace.append(row);
+  }
+
+  function renderTrace(steps, cursor) {
+    trace.replaceChildren();
+    if (!cursor) {
+      const row = trace.insertRow();
+      const cell = row.insertCell();
+      cell.colSpan = 5;
+      cell.textContent = 'Строки появятся после выполнения шагов.';
+      return;
+    }
+    for (const frame of steps.slice(0, cursor)) {
+      addRow([frame.pass, frame.step, frame.left + ' и ' + frame.right, frame.exchange ? 'Да' : 'Нет', listText(frame.after)]);
+      if (frame.passFinished) {
+        addRow(['Итог прохода ' + frame.pass, 'Сравнения: ' + frame.step + ' · Обмены: ' + frame.swaps], true);
+      }
+    }
+    traceScroll.scrollTop = traceScroll.scrollHeight;
+  }
+
+  function paintStats(pass, step, swaps, comparisons, allSwaps) {
+    byId('pass-badge').textContent = 'Проход ' + pass + ' · шаг ' + step;
+    byId('pass-comparisons').textContent = step;
+    byId('pass-swaps').textContent = swaps;
+    byId('run-total').textContent = 'Всего сравнений: ' + comparisons + ' · обменов: ' + allSwaps;
+  }
+
+  function render() {
+    const mode = modes[modeIndex];
+    const cursor = cursors[modeIndex];
+    const run = runs[modeIndex];
+    const frame = run.steps[cursor - 1];
+    const finished = Boolean(frame?.finished);
+    modeButtons.forEach((button, index) => {
+      button.disabled = index > unlocked;
+      button.setAttribute('aria-pressed', String(index === modeIndex));
+    });
+    byId('mode-title').textContent = mode.title;
+    byId('mode-info').textContent = mode.information;
+    next.disabled = finished;
+    back.disabled = cursor === 0;
+    ask.hidden = !finished;
+    questionPanel.hidden = !finished;
+    if (finished) {
+      byId('questions-list').replaceChildren(...mode.questions.map(text => {
+        const question = document.createElement('li');
+        question.textContent = text;
+        return question;
+      }));
+      byId('question-answer').textContent = mode.answer;
+      nextActivity.textContent = mode.next;
+    }
+
+    renderTrace(run.steps, cursor);
+    if (!frame) {
+      paintTiles(initialList, 0, 0);
+      paintStats(1, 0, 0, 0, 0);
+      byId('step-message').textContent = 'Готово к первому сравнению';
+      byId('step-note').textContent = 'Предскажите, нужен ли обмен, и нажмите «Следующий шаг».';
+      return;
+    }
+
+    paintTiles(frame.after, frame.fixedCount, frame.index);
+    paintStats(frame.pass, frame.step, frame.swaps, cursor, frame.totalSwaps);
+    const sign = frame.left > frame.right ? ' > ' : frame.left < frame.right ? ' < ' : ' = ';
+    byId('step-message').textContent = frame.left + sign + frame.right + (frame.exchange ? ' · выполнен обмен' : ' · без обмена');
+    if (frame.earlyStop) {
+      byId('step-note').textContent = 'Проход без обменов. Срабатывает ранняя остановка.';
+    } else if (finished) {
+      byId('step-note').textContent = 'Все запланированные проходы выполнены. Список отсортирован.';
+    } else if (frame.passFinished) {
+      byId('step-note').textContent = 'Проход завершён. Число ' + frame.after[initialList.length - frame.fixedCount] + ' на окончательной позиции.';
+    } else {
+      byId('step-note').textContent = 'Состояние списка ' + listText(frame.after);
+    }
+  }
+
+  const delay = ms => new Promise(resolve => window.setTimeout(resolve, ms));
+
+  async function advance() {
+    const cursor = cursors[modeIndex];
+    const run = runs[modeIndex];
+    if (busy || cursor === run.steps.length) return;
+    const frame = run.steps[cursor];
+    const previous = run.steps[cursor - 1];
+    const samePass = previous?.pass === frame.pass;
+    busy = true;
+    next.setAttribute('aria-disabled', 'true');
+    paintTiles(frame.before, previous?.fixedCount ?? 0, frame.index);
+    paintStats(frame.pass, frame.step - 1, samePass ? previous.swaps : 0, cursor, previous?.totalSwaps ?? 0);
+    byId('step-message').textContent = 'Сравниваем ' + frame.left + ' и ' + frame.right;
+    byId('step-note').textContent = 'Позиции ' + frame.index + ' и ' + (frame.index + 1) + '.';
+    try {
+      if (!reducedMotion.matches) {
+        await delay(400);
+        if (frame.exchange && typeof board[0].animate === 'function') {
+          const left = board[frame.index];
+          const right = board[frame.index + 1];
+          const distance = right.getBoundingClientRect().left - left.getBoundingClientRect().left;
+          left.classList.add('moving');
+          right.classList.add('moving');
+          const slide = (node, dx, arc) => node.animate(
+            [{ transform: 'translate(0,0)' }, { transform: 'translate(' + dx / 2 + 'px,' + arc + 'px)' }, { transform: 'translateX(' + dx + 'px)' }],
+            { duration: 330, easing: 'ease-in-out' }
+          );
+          const animations = [slide(left, distance, -11), slide(right, -distance, 11)];
+          await Promise.allSettled(animations.map(animation => animation.finished));
+          left.classList.remove('moving');
+          right.classList.remove('moving');
+        }
+      }
+      cursors[modeIndex]++;
+      render();
+      if (frame.finished && document.activeElement === document.body) ask.focus({ preventScroll: true });
+    } finally {
+      busy = false;
+      next.removeAttribute('aria-disabled');
+    }
+  }
+
+  function selectMode(index) {
+    if (busy || index > unlocked) return;
+    modeIndex = index;
+    questionDetails.open = false;
+    render();
+    byId('mode-title').focus({ preventScroll: true });
+    byId('lab-title').scrollIntoView({ block: 'start' });
+  }
+
+  function showComparison() {
+    const body = byId('comparison-body');
+    body.replaceChildren();
+    const names = modes.map(mode => mode.title);
+    runs.forEach((run, index) => {
+      const row = body.insertRow();
+      for (const value of [names[index], run.passes.length, run.passes.map(pass => pass.comparisons).join(' + '), run.steps.length, run.totalSwaps]) {
+        row.insertCell().textContent = value;
+      }
+    });
+    compared = true;
+    comparison.hidden = false;
+    orderPanel.hidden = false;
+    byId('comparison-title').focus();
+  }
+
+  function clearOrderResult() {
+    diagram.hidden = true;
+    orderFeedback.textContent = '';
+    orderFeedback.classList.remove('ok');
+  }
+
+  function moveCommand(from, to, key, direction) {
+    if (from === to || to < 0 || to >= order.length) return;
+    const [command] = order.splice(from, 1);
+    order.splice(to, 0, command);
+    clearOrderResult();
+    renderOrder();
+    if (key !== undefined) {
+      const group = orderList.querySelector('[data-command="' + key + '"]');
+      const preferred = group.querySelector('[data-direction="' + direction + '"]:not(:disabled)');
+      (preferred ?? group.querySelector('button:not(:disabled)')).focus({ preventScroll: true });
+    }
+  }
+
+  function renderOrder() {
+    orderList.replaceChildren();
+    order.forEach((key, index) => {
+      const item = document.createElement('li');
+      const text = document.createElement('span');
+      const actions = document.createElement('span');
+      item.className = 'command';
+      item.draggable = true;
+      item.dataset.command = key;
+      text.textContent = commands[key];
+      actions.className = 'command-actions';
+      for (const direction of [-1, 1]) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = direction < 0 ? '↑' : '↓';
+        button.dataset.direction = direction;
+        button.title = direction < 0 ? 'Выше' : 'Ниже';
+        button.setAttribute('aria-label', 'Команда ' + (index + 1) + ': переместить ' + button.title.toLowerCase());
+        button.disabled = index + direction < 0 || index + direction >= order.length;
+        button.addEventListener('click', () => moveCommand(index, index + direction, key, direction));
+        actions.append(button);
+      }
+      item.append(text, actions);
+      item.addEventListener('dragstart', event => {
+        if (event.target !== item) return;
+        draggedCommand = key;
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData('text/plain', String(key));
+        item.classList.add('dragging');
+      });
+      item.addEventListener('dragover', event => {
+        if (draggedCommand === null || draggedCommand === key) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = 'move';
+        item.classList.add('drop-target');
+      });
+      item.addEventListener('dragleave', () => item.classList.remove('drop-target'));
+      item.addEventListener('drop', event => {
+        if (draggedCommand === null) return;
+        event.preventDefault();
+        item.classList.remove('drop-target');
+        const from = order.indexOf(draggedCommand);
+        draggedCommand = null;
+        moveCommand(from, index);
+      });
+      item.addEventListener('dragend', () => {
+        draggedCommand = null;
+        for (const target of orderList.querySelectorAll('.dragging,.drop-target')) target.classList.remove('dragging', 'drop-target');
+      });
+      orderList.append(item);
+    });
+  }
+
+  modeButtons.forEach((button, index) => button.addEventListener('click', () => selectMode(index)));
+  next.addEventListener('click', advance);
+  back.addEventListener('click', () => {
+    if (busy || !cursors[modeIndex]) return;
+    cursors[modeIndex]--;
+    questionDetails.open = false;
+    render();
+  });
+  reset.addEventListener('click', () => {
+    if (busy) return;
+    cursors[modeIndex] = 0;
+    questionDetails.open = false;
+    render();
+  });
+  ask.addEventListener('click', () => byId('questions-title').focus());
+  nextActivity.addEventListener('click', () => {
+    if (modeIndex < modes.length - 1) {
+      unlocked = Math.max(unlocked, modeIndex + 1);
+      selectMode(modeIndex + 1);
+    } else if (compared) {
+      byId('comparison-title').focus();
+    } else {
+      showComparison();
+    }
+  });
+  byId('reset-order').addEventListener('click', () => {
+    order = initialOrder.slice();
+    clearOrderResult();
+    renderOrder();
+  });
+  byId('check-order').addEventListener('click', () => {
+    const mismatch = order.findIndex((command, index) => command !== index);
+    if (mismatch !== -1) {
+      clearOrderResult();
+      orderFeedback.textContent = mismatch === 0
+        ? 'Проверьте первую команду. С чего алгоритм начинает работу со списком?'
+        : 'Первые команды стоят верно. Проверьте команду на позиции ' + (mismatch + 1) + '.';
+      return;
+    }
+    orderFeedback.textContent = 'Порядок верный. Открыта блок-схема.';
+    orderFeedback.classList.add('ok');
+    diagram.hidden = false;
+    byId('diagram-title').focus();
+  });
+
+  render();
+  renderOrder();
+}
+
+if (typeof document !== 'undefined') createLesson();
+</script>
+</body>
+</html>
