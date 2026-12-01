@@ -1,0 +1,837 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Сортировка вставками · Пошаговая визуализация</title>
+<style>
+:root {
+  color-scheme: light;
+  --paper: #eff4fa;
+  --white: #fff;
+  --ink: #152743;
+  --muted: #465d77;
+  --line: #d5e1ed;
+  --navy: #132e4f;
+  --blue: #1753b7;
+  --blue-light: #e8f0fc;
+  --green: #1b6149;
+  --green-light: #e0f5e9;
+  --amber: #76500b;
+  --amber-light: #fff0c7;
+  --violet: #4d31a0;
+  --violet-light: #eee8fd;
+  --radius: 16px;
+}
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--ink); background: var(--paper); font: 1rem/1.5 "Segoe UI", system-ui, sans-serif; }
+h1, h2, h3, p, ol, dl, dd { margin: 0; }
+h1, h2, h3 { line-height: 1.14; letter-spacing: -.03em; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid #326adc; outline-offset: 3px; }
+.wrap { width: min(1150px, calc(100% - 56px)); margin-inline: auto; }
+header { background: var(--white); border-bottom: 1px solid var(--line); }
+.subject { min-height: 58px; display: flex; align-items: center; gap: 10px; font-weight: 700; }
+.subject-mark { display: grid; place-items: center; width: 31px; height: 31px; border-radius: 8px; color: #fff; background: var(--navy); font: bold 1rem monospace; }
+.hero { padding: 28px 0 26px; }
+h1 { font-size: clamp(2.4rem, 6vw, 4.3rem); }
+.lead { margin-top: 6px; color: var(--muted); font-size: clamp(1rem, 1.7vw, 1.18rem); }
+.rules { list-style: none; padding: 0; margin-top: 14px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; counter-reset: rule; }
+.rules li { counter-increment: rule; display: flex; align-items: start; gap: 10px; padding: 11px 13px; background: var(--white); border: 1px solid var(--line); border-radius: 11px; }
+.rules li::before { content: counter(rule); flex: 0 0 26px; height: 26px; display: grid; place-items: center; border-radius: 7px; color: #194982; background: var(--blue-light); font-size: .92rem; font-weight: 750; }
+.rules strong { display: block; }
+.rules p { color: var(--muted); font-size: .94rem; }
+h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); }
+h3 { font-size: 1.17rem; }
+.demo-heading { display: flex; gap: 8px 18px; flex-wrap: wrap; align-items: baseline; justify-content: space-between; margin-bottom: 9px; }
+.source { color: var(--muted); }
+code, .tile-value, .list-values, .scorecard dd { font-family: Consolas, "Liberation Mono", monospace; font-variant-numeric: tabular-nums; }
+.demo { display: grid; grid-template-columns: minmax(0, 2.05fr) minmax(255px, 1fr); gap: 12px; }
+.board, .stats, .log, .summary { border-radius: var(--radius); border: 1px solid var(--line); background: var(--white); }
+.board, .stats { padding: 16px 18px; }
+.board-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.pass-label { background: var(--blue-light); color: #204882; padding: 3px 9px; border-radius: 6px; font-weight: 700; }
+.legend { display: flex; align-items: center; gap: 3px 15px; flex-wrap: wrap; font-size: .86rem; color: var(--muted); margin: 6px 0 15px; }
+.legend span { display: inline-flex; align-items: center; gap: 5px; }
+.legend i { width: 11px; height: 11px; display: inline-block; border-radius: 3px; border: 1px solid; }
+.legend .in-place { background: var(--green-light); border-color: #69ad90; }
+.legend .key { background: var(--amber-light); border-color: #bd8e32; }
+.legend .probe { background: var(--blue-light); border-color: #5b8edc; }
+.legend .shift { background: var(--violet-light); border-color: #815fc3; }
+.tiles { list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 0; gap: clamp(5px, 1.6vw, 14px); margin: 0 0 9px; }
+.tile { position: relative; min-width: 0; text-align: center; }
+.tile-value { display: grid; place-items: center; min-height: clamp(51px, 6.1vw, 73px); font-size: clamp(1.5rem, 4vw, 2.65rem); font-weight: 750; border-radius: 10px; background: #f2f6fa; border: 2px solid #d1deec; transition: background .18s, border .18s; position: relative; }
+.tile-value.in-place { color: var(--green); background: var(--green-light); border-color: #7fb89e; }
+.tile-value.key { color: var(--amber); background: var(--amber-light); border-color: #bf902d; }
+.tile-value.probe { color: #17488e; background: var(--blue-light); border-color: #5c8bd5; }
+.tile-value.shift { color: var(--violet); background: var(--violet-light); border-color: #8867c8; }
+.tile-value.inserted { outline: 2px solid #bf902d; outline-offset: 2px; }
+.key-storage { display: flex; align-items: center; gap: 9px; margin: 12px 0 10px; font-size: .93rem; color: var(--muted); }
+.tile-value.key-token { width: 45px; min-height: 36px; font-size: 1.12rem; }
+.tile-value.gap { border-style: dashed; background: var(--white); color: var(--muted); }
+.legend .gap { border-style: dashed; border-color: #7089a6; }
+.tile-value.motion-source { opacity: 0; }
+.tile-value.motion-ghost { position: fixed; z-index: 4; pointer-events: none; min-height: 0; margin: 0; }
+.tile-index { display: block; margin-top: 4px; font-size: .83rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tile-caption { display: block; min-height: 1.34rem; font-size: clamp(.70rem, 1.6vw, .83rem); color: var(--muted); }
+.partitions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.partition { padding: 6px 10px; border-radius: 8px; border: 1px solid #d5e0ec; background: #f4f7fb; }
+.partition:first-child { color: var(--green); border-color: #b8dccc; background: #edf8f2; }
+.partition h3 { font-size: .88rem; letter-spacing: 0; margin-bottom: 3px; }
+.list-values { font-size: .94rem; overflow-wrap: anywhere; }
+.buttons { display: flex; flex-wrap: wrap; gap: 7px; }
+button { min-height: 42px; border: 1px solid #b7c9df; border-radius: 8px; color: var(--ink); background: var(--white); font: inherit; font-weight: 700; padding: 7px 12px; cursor: pointer; }
+button:hover:not(:disabled) { border-color: #7594c3; background: #eaf1fb; }
+button:disabled { color: #687b92; background: #f5f7fa; cursor: default; }
+button[aria-disabled="true"] { cursor: wait; }
+button.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+button.primary:hover:not(:disabled) { background: #10428f; }
+button.primary:disabled { color: #687b92; background: #f5f7fa; border-color: #b7c9df; }
+.stats { display: flex; flex-direction: column; color: #fff; background: var(--navy); border-color: var(--navy); }
+.scores { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 11px 0 12px; }
+.scorecard { padding: 7px 10px; border-radius: 8px; background: #23476d; }
+.scorecard dt { color: #e4efff; font-size: .9rem; }
+.scorecard dd { font-size: 1.8rem; font-weight: 750; line-height: 1.17; }
+.status { border-left: 3px solid #e9ba64; padding-left: 9px; margin-bottom: 7px; }
+.status p { margin-top: 3px; font-size: .92rem; color: #d7e5f7; }
+.totals { margin-top: auto; padding-top: 7px; font-size: .91rem; color: #e4efff; }
+.log { margin: 13px 0 26px; overflow: hidden; }
+.log h2, .summary h2 { font-size: 1.28rem; padding: 12px 18px 10px; }
+.table-scroll { position: relative; max-height: 350px; overflow: auto; }
+table { border-collapse: collapse; width: 100%; text-align: left; font-size: .95rem; }
+.log table { min-width: 650px; }
+.comparison-label { color: #17488e; font-weight: 700; }
+.trace-note { padding: 0 18px 10px; color: var(--muted); font-size: .91rem; }
+.trace-annotation { display: block; color: var(--muted); }
+th, td { padding: 7px 11px; border-bottom: 1px solid var(--line); }
+th:first-child, td:first-child { padding-left: 18px; }
+th:last-child, td:last-child { padding-right: 18px; }
+thead th { position: sticky; top: 0; z-index: 1; background: #e6eef9; color: #203c64; }
+tbody tr:last-child td { border-bottom: 0; }
+.trace-progress { margin-top: 8px; color: var(--muted); font-size: .91rem; }
+.trace-list { white-space: nowrap; }
+.shift-label { color: var(--violet); font-weight: 750; }
+.pass-end td { background: #eaf7ef; color: #215742; font-weight: 750; }
+.summary { margin: -14px 0 12px; overflow: hidden; }
+.summary p { padding: 0 18px 12px; }
+.algorithm-conclusion { margin: 0 0 16px; padding: 16px 18px; border: 1px solid var(--line); border-left: 4px solid var(--blue); background: #f3f7fc; border-radius: var(--radius); }
+.algorithm-conclusion h2 { font-size: 1.28rem; }
+.algorithm-conclusion ul { margin: 6px 0 0; padding-left: 20px; }
+.algorithm-conclusion li + li { margin-top: 5px; }
+.algorithm-conclusion code { white-space: nowrap; }
+.trace-breakdown { margin-top: 10px; color: var(--navy); font-weight: 700; }
+.algorithm-conclusion .buttons { margin-top: 14px; }
+.conclusion-points { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.conclusion-points > div { padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--white); }
+.conclusion-points h3 { font-size: 1.05rem; }
+footer { padding: 12px 0; border-top: 1px solid var(--line); color: var(--muted); font-size: .88rem; }
+@media (max-width: 820px) { .wrap { width: calc(100% - 30px); } .demo { grid-template-columns: minmax(0, 1.55fr) minmax(230px, 1fr); } }
+@media (max-width: 615px) {
+  .rules, .demo, .conclusion-points { grid-template-columns: 1fr; }
+  .hero { padding-top: 19px; }
+  .board, .stats { padding-inline: 13px; }
+  .partition { padding-inline: 6px; }
+  .partition h3 { font-size: .83rem; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+.order-task { margin: 0 0 26px; padding: 17px 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--white); }
+.order-task h2 { font-size: 1.45rem; }
+.order-intro { margin-top: 5px; color: var(--muted); }
+.order-list { margin: 12px 0; padding: 0; list-style: none; display: grid; gap: 6px; counter-reset: command; }
+.order-step { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 9px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: #f5f8fc; counter-increment: command; }
+.order-step[draggable="true"] { cursor: grab; user-select: none; }
+.order-step.is-dragging { opacity: .48; cursor: grabbing; }
+.order-step.drop-before { box-shadow: inset 0 3px var(--blue); }
+.order-step.drop-after { box-shadow: inset 0 -3px var(--blue); }
+.order-step::before { content: counter(command); display: grid; place-items: center; width: 27px; height: 27px; border-radius: 6px; background: var(--blue-light); color: #204882; font-weight: 700; font-variant-numeric: tabular-nums; }
+.order-controls { display: flex; gap: 5px; }
+.order-controls button { width: 44px; min-height: 44px; padding: 0; }
+.order-result:empty { display: none; }
+.order-result { margin-top: 8px; color: #204882; font-weight: 700; }
+.order-result.correct { color: var(--green); }
+.flowchart { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.flowchart > p { margin: 6px 0 12px; color: var(--muted); }
+.flow-panels { display: grid; grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.flow-panel { padding: 12px; border: 1px solid var(--line); border-radius: 10px; }
+.flow-panel h3 { margin: 0 0 10px; }
+.flow-scroll { overflow-x: auto; }
+.flow-panel svg { display: block; width: 100%; height: auto; color: var(--ink); font: 16px "Segoe UI", system-ui, sans-serif; }
+.function-flow svg { min-width: 520px; }
+.main-flow svg { max-width: 340px; }
+.flow-panel text { fill: currentColor; text-anchor: middle; }
+.flow-panel .branch { text-anchor: start; font-size: 14px; font-weight: 700; }
+.flow-panel .terminal { fill: var(--green-light); stroke: #548b78; }
+.flow-panel .process { fill: var(--blue-light); stroke: #5378ac; }
+.flow-panel .loop { fill: var(--violet-light); stroke: #755ba8; }
+.flow-panel .decision { fill: var(--amber-light); stroke: #ac7928; }
+.flow-panel .io { fill: #def4f4; stroke: #3f878c; }
+.flow-panel .terminal, .flow-panel .process, .flow-panel .loop, .flow-panel .decision, .flow-panel .io { stroke-width: 1.6; }
+.flow-panel .line, .flow-panel .arrow { fill: none; stroke: #34567b; stroke-width: 1.8; }
+@media (max-width: 860px) { .flow-panels { grid-template-columns: 1fr; } }
+@media (max-width: 520px) {
+  .order-task { padding-inline: 12px; }
+  .tile-index { font-size: .72rem; }
+  .tile-caption { min-height: 2rem; overflow-wrap: anywhere; }
+  .order-step { grid-template-columns: auto minmax(0, 1fr); align-items: start; }
+  .order-controls { grid-column: 2; justify-self: end; }
+}
+</style>
+</head>
+<body>
+<header><div class="wrap subject"><span class="subject-mark" aria-hidden="true">[]</span>Информатика · 10 класс</div></header>
+<main class="wrap">
+  <section class="hero" aria-labelledby="title">
+    <h1 id="title">Сортировка вставками</h1>
+    <p class="lead">Вставляем каждый следующий элемент на своё место в отсортированной части списка, увеличивая её на один элемент за проход.</p>
+    <ol class="rules" aria-label="Как работает алгоритм">
+      <li><div><strong>Выбираем ключ</strong><p>Первый элемент уже образует отсортированную часть. Следующий элемент сохраняем в переменной <code>key</code>.</p></div></li>
+      <li><div><strong>Сравниваем и сдвигаем</strong><p>Идём по отсортированной части справа налево. Каждый элемент больше ключа сдвигаем на одну позицию вправо.</p></div></li>
+      <li><div><strong>Вставляем ключ</strong><p>Вставляем его в свободную ячейку, когда слева уже нет элемента больше ключа. Отсортированная часть увеличивается на один элемент.</p></div></li>
+    </ol>
+  </section>
+
+  <section aria-labelledby="demo-title">
+    <div class="demo-heading">
+      <h2 id="demo-title">Пошаговая демонстрация</h2>
+      <p class="source">Исходный список <code id="source-list">[5, 3, 8, 4, 6]</code></p>
+    </div>
+    <div class="demo">
+      <div class="board">
+        <div class="board-head"><h3>Состояние списка</h3><span id="pass-label" class="pass-label">Перед первым проходом</span></div>
+        <div class="key-storage">
+          <span>Сохранённый ключ <code>key</code></span><span class="tile-value key-token" id="held-key">—</span>
+        </div>
+        <ol id="tiles" class="tiles" aria-label="Позиции списка"></ol>
+        <div class="legend" aria-label="Обозначения">
+          <span><i class="in-place"></i>Отсортированы</span>
+          <span><i class="key"></i>Ключ</span>
+          <span><i class="probe"></i>Сравниваем</span>
+          <span><i class="shift"></i>Сдвиг</span>
+          <span><i class="gap"></i>Свободная позиция</span>
+        </div>
+        <div class="partitions">
+          <div class="partition"><h3>Отсортированная часть</h3><p class="list-values" id="sorted">[5]</p></div>
+          <div class="partition"><h3>Неотсортированная часть</h3><p class="list-values" id="unsorted">[3, 8, 4, 6]</p></div>
+        </div>
+        <div class="buttons">
+          <button type="button" class="primary" id="next">Следующий шаг</button>
+          <button type="button" id="back" disabled>На шаг назад</button>
+          <button type="button" id="reset">С начала</button>
+          <button type="button" id="random">Случайный массив</button>
+        </div>
+        <p id="trace-progress" class="trace-progress">Выполнено 0 из 19 шагов. Особенности алгоритма откроются после последнего шага.</p>
+      </div>
+      <aside class="stats" aria-labelledby="stats-title">
+        <h3 id="stats-title">За текущий проход</h3>
+        <dl class="scores">
+          <div class="scorecard"><dt>Сравнения</dt><dd id="pass-comparisons">0</dd></div>
+          <div class="scorecard"><dt>Сдвиги</dt><dd id="pass-shifts">0</dd></div>
+        </dl>
+        <div class="status" role="status" aria-live="polite" aria-atomic="true">
+          <strong id="action">Первый элемент уже отсортирован</strong>
+          <p id="note">Нажмите «Следующий шаг», чтобы сохранить следующий элемент в ключ.</p>
+        </div>
+        <p class="totals" id="totals">Всего сравнений: 0 · сдвигов: 0</p>
+      </aside>
+    </div>
+
+    <section class="log" aria-labelledby="trace-title">
+      <h2 id="trace-title">Таблица трассировки</h2>
+      <p class="trace-note">В таблице показаны значения в <code>mas</code>. После сдвига в нём временно есть две копии одного числа. На схеме свободную позицию для ключа показывает пунктир.</p>
+      <div class="table-scroll" tabindex="0" aria-label="Прокрутка таблицы трассировки">
+        <table>
+          <thead><tr><th scope="col">№ прохода</th><th scope="col">Шаг</th><th scope="col">Сравниваемые элементы</th><th scope="col">Сдвиг</th><th scope="col">Состояние списка</th></tr></thead>
+          <tbody id="trace"><tr><td colspan="5">Строки появятся после выполнения шагов.</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+    <section id="summary" class="summary" hidden aria-labelledby="summary-title">
+      <h2 id="summary-title">Сортировка завершена</h2>
+      <p id="summary-content"></p>
+    </section>
+    <section id="algorithm-conclusion" class="algorithm-conclusion" hidden aria-labelledby="algorithm-conclusion-title">
+      <h2 id="algorithm-conclusion-title" tabindex="-1">Вывод об особенностях сортировки вставками</h2>
+      <ul>
+        <li><strong>Сравнения ключа с элементами зависят от длины и начального порядка чисел.</strong> На отсортированном списке из <code>n</code> элементов достаточно <code>n − 1</code> сравнений. Для списка из различных чисел в обратном порядке нужны <code>n(n − 1)/2</code> сравнений. Проверка границы <code>j ≥ 0</code> в этот подсчёт не входит.</li>
+        <li><strong>Сдвиги зависят от числа пар, стоящих в обратном порядке.</strong> Каждый элемент больше ключа сдвигается вправо один раз в текущем проходе. На отсортированном списке сдвигов 0, а для различных чисел в обратном порядке их <code>n(n − 1)/2</code>.</li>
+        <li><strong>Обмены и вставки.</strong> В этой программе 0 попарных обменов. За каждый проход выполняется одна запись ключа в <code>mas[j + 1]</code>, всего <code>n − 1</code> вставок при <code>n ≥ 1</code>.</li>
+      </ul>
+      <p id="trace-breakdown" class="trace-breakdown"></p>
+      <div class="conclusion-points">
+        <div>
+          <h3>Достоинства</h3>
+          <ul>
+            <li>Хорошо работает на почти отсортированных списках. В лучшем случае время работы — <code>O(n)</code>.</li>
+            <li>Использует <code>O(1)</code> дополнительной памяти. Условие <code>mas[j] &gt; key</code> сохраняет исходный порядок равных элементов, поэтому сортировка устойчива.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Недостатки</h3>
+          <ul>
+            <li>Если много элементов стоят в обратном порядке, каждый ключ может потребовать несколько сдвигов.</li>
+            <li>В худшем случае число операций растёт квадратично, время работы — <code>O(n²)</code>.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="buttons">
+        <button type="button" class="primary" id="open-order-task" aria-controls="order-task">Перейти к заданию</button>
+      </div>
+    </section>
+    <noscript><p>Для запуска пошаговой демонстрации включите JavaScript.</p></noscript>
+  </section>
+  <section id="order-task" class="order-task" hidden aria-labelledby="order-title">
+    <h2 id="order-title" tabindex="-1">Составьте словесный алгоритм</h2>
+    <p class="order-intro">Расставьте команды программы от ввода списка до вывода результата. Перетаскивайте карточки мышью или перемещайте их кнопками ↑ и ↓. Затем проверьте порядок.</p>
+    <ol class="order-list" id="insertion-order"></ol>
+    <div class="buttons">
+      <button class="primary" type="button" id="check-insertion-order">Проверить порядок</button>
+      <button type="button" id="reset-insertion-order">Сбросить порядок</button>
+    </div>
+    <p class="order-result" id="insertion-order-result" role="status"></p>
+    <section class="flowchart" id="insertion-flowchart" hidden aria-labelledby="flow-title">
+      <h2 id="flow-title" tabindex="-1">Блок-схема программы</h2>
+      <p>В ромбе показано составное условие <code>j &gt;= 0 and mas[j] &gt; key</code>. Python проверяет вторую часть только при <code>j &gt;= 0</code>. Если условие ложно, программа вставляет ключ.</p>
+      <div class="flow-panels">
+        <div class="flow-panel function-flow">
+          <h3>Функция <code>insertion_sort(mas)</code></h3>
+          <div class="flow-scroll" tabindex="0" aria-label="Прокрутка схемы функции"><svg viewBox="0 0 645 727" role="img" aria-labelledby="insertion-function-flow-title insertion-function-flow-desc" xmlns="http://www.w3.org/2000/svg">
+  <title id="insertion-function-flow-title">Блок-схема функции insertion_sort</title>
+  <desc id="insertion-function-flow-desc">Внешний цикл for показан шестиугольником. Составное условие while проверяет границу j и сравнивает mas[j] с ключом. Если условие истинно, элемент сдвигается, j уменьшается и условие проверяется снова. Если условие ложно, вставляется ключ и начинается следующий проход for. После внешнего цикла функция возвращает mas.</desc>
+  <defs><marker id="insertion-function-flow-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path fill="#34567b" d="M 0 0 L 10 5 L 0 10 z" /></marker></defs>
+  <path class="arrow" d="M216 62 V85" marker-end="url(#insertion-function-flow-arrow)" />
+  <path class="arrow" d="M216 133 V158" marker-end="url(#insertion-function-flow-arrow)" />
+  <path class="arrow" d="M216 252 V270" marker-end="url(#insertion-function-flow-arrow)" />
+  <path class="arrow" d="M216 326 V352" marker-end="url(#insertion-function-flow-arrow)" />
+  <path class="arrow" d="M216 442 V474" marker-end="url(#insertion-function-flow-arrow)" />
+  <path class="arrow" d="M216 520 V550" marker-end="url(#insertion-function-flow-arrow)" />
+  <path class="arrow" d="M106 573 H28 V338 H216" marker-end="url(#insertion-function-flow-arrow)" />
+  <path class="arrow" d="M346 205 H451" marker-end="url(#insertion-function-flow-arrow)" />
+  <path class="arrow" d="M522 228 V253" marker-end="url(#insertion-function-flow-arrow)" />
+  <path class="arrow" d="M384 397 H444 V650 H292" marker-end="url(#insertion-function-flow-arrow)" />
+  <path class="arrow" d="M216 676 V713 H10 V205 H86" marker-end="url(#insertion-function-flow-arrow)" />
+  <circle cx="216" cy="338" r="3" fill="#34567b" />
+  <rect class="terminal" x="129" y="18" width="174" height="44" rx="20" />
+  <text x="216" y="45">Начало функции</text>
+  <rect class="process" x="106" y="85" width="220" height="48" rx="5" />
+  <text x="216" y="114">n = len(mas)</text>
+  <polygon class="loop" points="112,158 320,158 346,205 320,252 112,252 86,205" />
+  <text x="216" y="201">for i in range(1, n)<tspan x="216" dy="20">Есть следующий i?</tspan></text>
+  <text x="226" y="263" class="branch">Да</text>
+  <text x="357" y="192" class="branch">Нет</text>
+  <rect class="process" x="451" y="182" width="142" height="46" rx="5" />
+  <text x="522" y="210">return mas</text>
+  <rect class="terminal" x="450" y="253" width="144" height="44" rx="20" />
+  <text x="522" y="280">Конец функции</text>
+  <rect class="process" x="106" y="270" width="220" height="56" rx="5" />
+  <text x="216" y="294">key = mas[i]<tspan x="216" dy="20">j = i − 1</tspan></text>
+  <polygon class="decision" points="216,352 384,397 216,442 48,397" />
+  <text x="216" y="402">j &gt;= 0 and mas[j] &gt; key?</text>
+  <text x="226" y="460" class="branch">Да</text>
+  <text x="395" y="385" class="branch">Нет</text>
+  <rect class="process" x="106" y="474" width="220" height="46" rx="5" />
+  <text x="216" y="502">mas[j + 1] = mas[j]</text>
+  <rect class="process" x="106" y="550" width="220" height="46" rx="5" />
+  <text x="216" y="578">j = j − 1</text>
+  <rect class="process" x="140" y="624" width="152" height="52" rx="5" />
+  <text x="216" y="655">mas[j + 1] = key</text>
+  <text x="62" y="702" class="branch">Следующий i</text>
+  </svg></div>
+        </div>
+        <div class="flow-panel main-flow">
+          <h3>Основная программа</h3>
+          <div class="flow-scroll" tabindex="0" aria-label="Прокрутка схемы основной программы"><svg viewBox="0 0 340 410" role="img" aria-labelledby="insertion-main-flow-title insertion-main-flow-desc" xmlns="http://www.w3.org/2000/svg">
+  <title id="insertion-main-flow-title">Блок-схема основной программы</title>
+  <desc id="insertion-main-flow-desc">Считываем целые числа через пробел в список a, вызываем insertion_sort(a) и печатаем надпись и возвращённый список.</desc>
+  <defs><marker id="insertion-main-flow-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path fill="#34567b" d="M 0 0 L 10 5 L 0 10 z" /></marker></defs>
+  <path class="arrow" d="M170 65 V93" marker-end="url(#insertion-main-flow-arrow)" />
+  <path class="arrow" d="M170 149 V179" marker-end="url(#insertion-main-flow-arrow)" />
+  <path class="arrow" d="M170 225 V252" marker-end="url(#insertion-main-flow-arrow)" />
+  <path class="arrow" d="M170 314 V345" marker-end="url(#insertion-main-flow-arrow)" />
+  <rect class="terminal" x="98.5" y="21" width="143" height="44" rx="20" />
+  <text x="170" y="48">Начало</text>
+  <polygon class="io" points="35,93 321,93 305,149 19,149" />
+  <text x="170" y="117">Ввести целые числа<tspan x="170" dy="20">через пробел в список a</tspan></text>
+  <rect class="process" x="60" y="179" width="220" height="46" rx="5" />
+  <text x="170" y="207">Вызвать insertion_sort(a)</text>
+  <polygon class="io" points="35,252 321,252 305,314 19,314" />
+  <text x="170" y="279">Вывести надпись и список,<tspan x="170" dy="20">возвращённый функцией</tspan></text>
+  <rect class="terminal" x="98.5" y="345" width="143" height="44" rx="20" />
+  <text x="170" y="372">Конец</text>
+  </svg></div>
+        </div>
+      </div>
+    </section>
+  </section>
+</main>
+<footer><div class="wrap">Информатика · Алгоритмы сортировки</div></footer>
+<script>
+'use strict';
+
+const original = [5, 3, 8, 4, 6];
+const listText = numbers => '[' + numbers.join(', ') + ']';
+
+function insertionTrace(input) {
+  const list = input.slice();
+  const frames = [];
+  let comparisons = 0;
+  let shifts = 0;
+
+  for (let i = 1; i < list.length; i++) {
+    const key = list[i];
+    let j = i - 1;
+    let step = 0;
+    let passComparisons = 0;
+    let passShifts = 0;
+
+    function record(type, detail = {}) {
+      const inserted = type === 'insert';
+      frames.push({
+        type, pass: i, step: ++step, key, gap: inserted ? null : j + 1,
+        list: list.slice(), comparisons, shifts, passComparisons, passShifts,
+        done: inserted && i === list.length - 1, ...detail,
+      });
+    }
+
+    record('key', { from: i });
+    while (j >= 0) {
+      const value = list[j];
+      const greater = value > key;
+      comparisons++;
+      passComparisons++;
+      record('compare', { from: j, value, greater });
+      if (!greater) break;
+
+      list[j + 1] = value;
+      shifts++;
+      passShifts++;
+      const from = j;
+      j--;
+      record('shift', { from, to: from + 1, value });
+    }
+
+    list[j + 1] = key;
+    record('insert', { to: j + 1, atStart: j < 0 });
+  }
+  return frames;
+}
+
+function describe(frame) {
+  switch (frame.type) {
+    case 'key':
+      return {
+        title: 'Сохраняем ключ ' + frame.key,
+        note: 'Берём mas[' + frame.from + '] и начинаем поиск позиции с индекса ' + (frame.from - 1) + '.',
+        detail: 'Ключ сохранён: key = ' + frame.key,
+      };
+    case 'compare':
+      return {
+        title: frame.value + ' > ' + frame.key + ' — ' + (frame.greater ? 'да' : 'нет'),
+        note: 'Сравниваем mas[' + frame.from + '] с ключом. ' + (frame.greater
+          ? 'Следующий шаг — сдвинуть ' + frame.value + ' на одну позицию вправо.'
+          : 'Место найдено. Следующий шаг — вставить ключ справа от ' + frame.value + '.'),
+      };
+    case 'shift':
+      return {
+        title: 'Сдвигаем ' + frame.value + ' вправо',
+        note: 'Переносим значение из mas[' + frame.from + '] в mas[' + frame.to + ']. ' + (frame.from === 0
+          ? 'Индекс j стал равен −1, поэтому ключ вставим в начало списка.'
+          : 'Уменьшаем j до ' + (frame.from - 1) + ' и продолжаем поиск левее.'),
+        shift: frame.value + ' · ' + frame.from + ' → ' + frame.to,
+      };
+    case 'insert':
+      return {
+        title: 'Вставляем ' + frame.key + ' на позицию ' + frame.to,
+        note: (frame.atStart ? 'При j = −1 записываем ключ в mas[0]. ' : 'Записываем ключ в mas[' + frame.to + ']. ')
+          + (frame.done ? 'Список отсортирован. Под таблицей появился вывод.' : 'Отсортированная часть увеличилась на один элемент.'),
+        detail: 'Вставка: mas[' + frame.to + '] = ' + frame.key,
+      };
+  }
+}
+
+function runDemo(resetTask) {
+  const get = id => document.getElementById(id);
+  const tiles = get('tiles');
+  const heldKey = get('held-key');
+  const trace = get('trace');
+  const scroll = trace.closest('.table-scroll');
+  const summary = get('summary');
+  const conclusion = get('algorithm-conclusion');
+  const conclusionTitle = get('algorithm-conclusion-title');
+  const progress = get('trace-progress');
+  const orderTask = get('order-task');
+  const openTask = get('open-order-task');
+  const next = get('next');
+  const back = get('back');
+  const reset = get('reset');
+  const random = get('random');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let input = original;
+  let steps = insertionTrace(input);
+  let cursor = 0;
+  let busy = false;
+
+  const cells = original.map((_, index) => {
+    const item = document.createElement('li');
+    item.className = 'tile';
+    const value = document.createElement('span');
+    const indexLabel = document.createElement('span');
+    indexLabel.className = 'tile-index';
+    indexLabel.textContent = 'Индекс ' + index;
+    const caption = document.createElement('span');
+    caption.className = 'tile-caption';
+    item.append(value, indexLabel, caption);
+    tiles.append(item);
+    return { value, caption };
+  });
+
+  function showList(frame) {
+    const list = frame?.list ?? input;
+    const active = frame && frame.type !== 'insert';
+    const sortedEnd = frame ? frame.pass + 1 : 1;
+    const visible = list.slice();
+    if (active) visible[frame.gap] = null;
+
+    cells.forEach(({ value, caption }, index) => {
+      let style = index < sortedEnd ? 'in-place' : '';
+      let label = '';
+      if (visible[index] === null) {
+        style = 'gap';
+        label = 'Свободно';
+      } else if (frame?.type === 'compare' && index === frame.from) {
+        style = 'probe';
+        label = 'Сравниваем';
+      } else if (frame?.type === 'shift' && index === frame.to) {
+        style = 'shift';
+        label = 'Сдвиг';
+      } else if (frame?.type === 'insert' && index === frame.to) {
+        style += ' inserted';
+        label = 'Вставлен ключ';
+      }
+      value.className = 'tile-value ' + style;
+      value.textContent = visible[index] ?? '·';
+      caption.textContent = label;
+    });
+    heldKey.className = 'tile-value key-token' + (active ? ' key' : '');
+    heldKey.textContent = active ? frame.key : '—';
+    get('sorted').textContent = listText(visible.slice(0, sortedEnd).filter(value => value !== null));
+    get('unsorted').textContent = listText(list.slice(sortedEnd));
+  }
+
+  function showTrace() {
+    trace.replaceChildren();
+    if (!cursor) {
+      const cell = trace.insertRow().insertCell();
+      cell.colSpan = 5;
+      cell.textContent = 'Строки появятся после выполнения шагов.';
+      return;
+    }
+
+    for (const frame of steps.slice(0, cursor)) {
+      const message = describe(frame);
+      const row = trace.insertRow();
+      const compared = frame.type === 'compare' ? message.title : '—';
+      [frame.pass, frame.step, compared, message.shift ?? '—'].forEach(value => {
+        row.insertCell().textContent = value;
+      });
+      if (frame.type === 'compare') row.cells[2].className = 'comparison-label';
+      if (frame.type === 'shift') row.cells[3].className = 'shift-label';
+      const state = row.insertCell();
+      const listValue = document.createElement('code');
+      listValue.className = 'trace-list';
+      listValue.textContent = listText(frame.list);
+      state.append(listValue);
+      if (message.detail) {
+        const annotation = document.createElement('small');
+        annotation.className = 'trace-annotation';
+        annotation.textContent = message.detail;
+        state.append(annotation);
+      }
+      if (frame.type === 'insert') {
+        const subtotal = trace.insertRow();
+        subtotal.className = 'pass-end';
+        const label = subtotal.insertCell();
+        label.colSpan = 2;
+        label.textContent = 'Итог прохода ' + frame.pass;
+        const count = subtotal.insertCell();
+        count.colSpan = 3;
+        count.textContent = 'Сравнения: ' + frame.passComparisons + ' · Сдвиги: ' + frame.passShifts;
+      }
+    }
+    scroll.scrollTop = scroll.scrollHeight;
+  }
+
+  function render() {
+    const frame = steps[cursor - 1];
+    const message = frame ? describe(frame) : {
+      title: 'Первый элемент уже отсортирован',
+      note: 'Нажмите «Следующий шаг», чтобы сохранить ' + input[1] + ' в переменной key.',
+    };
+    const finished = Boolean(frame?.done);
+    const lastKeyPending = frame?.pass === input.length - 1 && frame.gap !== null;
+    next.disabled = finished;
+    next.textContent = steps[cursor]?.done ? 'Вставить ключ и завершить' : 'Следующий шаг';
+    progress.textContent = 'Выполнено ' + cursor + ' из ' + steps.length + ' шагов.';
+    if (!finished) {
+      progress.textContent += lastKeyPending ? ' Ключ ' + frame.key + ' ещё предстоит вставить.' : '';
+      progress.textContent += ' Особенности алгоритма откроются после последнего шага.';
+    }
+    back.disabled = cursor === 0;
+    get('pass-label').textContent = frame ? 'Проход ' + frame.pass + ' · шаг ' + frame.step : 'Перед первым проходом';
+    get('pass-comparisons').textContent = frame?.passComparisons ?? 0;
+    get('pass-shifts').textContent = frame?.passShifts ?? 0;
+    get('action').textContent = message.title;
+    get('note').textContent = message.note;
+    get('totals').textContent = 'Всего сравнений: ' + (frame?.comparisons ?? 0) + ' · сдвигов: ' + (frame?.shifts ?? 0);
+    showList(frame);
+    showTrace();
+
+    if (finished) {
+      get('summary-content').textContent = listText(frame.list) + ' · проходы: ' + frame.pass
+        + ' · сравнения: ' + frame.comparisons + ' · сдвиги: ' + frame.shifts + '.';
+      const passes = steps.filter(step => step.type === 'insert');
+      const comparisons = passes.map(step => step.passComparisons).join(' + ');
+      const shifts = passes.map(step => step.passShifts).join(' + ');
+      get('trace-breakdown').textContent = 'В этой трассировке сравнений: ' + comparisons + ' = ' + frame.comparisons
+        + '. Сдвигов: ' + shifts + ' = ' + frame.shifts + '.';
+    } else {
+      orderTask.hidden = true;
+      openTask.hidden = false;
+    }
+    summary.hidden = !finished;
+    conclusion.hidden = !finished;
+  }
+
+  async function animateMove(frame) {
+    const source = frame.type === 'insert' ? heldKey : cells[frame.from].value;
+    const destination = frame.type === 'key' ? heldKey : cells[frame.to].value;
+    const from = source.getBoundingClientRect();
+    const to = destination.getBoundingClientRect();
+    if (!from.width || !from.height || !to.width || !to.height) return;
+    const moving = document.createElement('span');
+    moving.className = 'tile-value motion-ghost ' + (frame.type === 'shift' ? 'shift' : 'key');
+    moving.textContent = frame.value ?? frame.key;
+    moving.setAttribute('aria-hidden', 'true');
+    Object.assign(moving.style, { left: from.left + 'px', top: from.top + 'px', width: from.width + 'px', height: from.height + 'px' });
+    const dx = to.left + (to.width - from.width) / 2 - from.left;
+    const dy = to.top + (to.height - from.height) / 2 - from.top;
+    document.body.append(moving);
+    source.classList.add('motion-source');
+    try {
+      const movement = moving.animate([
+        { transform: 'translate(0, 0)' },
+        { transform: 'translate(' + dx / 2 + 'px, ' + (dy / 2 - 12) + 'px)' },
+        { transform: 'translate(' + dx + 'px, ' + dy + 'px) scale(' + to.width / from.width + ', ' + to.height / from.height + ')' },
+      ], { duration: 420, easing: 'ease-in-out' });
+      await movement.finished.catch(() => {});
+    } finally {
+      moving.remove();
+      source.classList.remove('motion-source');
+    }
+  }
+
+  async function advance() {
+    if (busy || cursor === steps.length) return;
+    const frame = steps[cursor];
+    if (frame.type !== 'compare' && !reducedMotion.matches && typeof heldKey.animate === 'function') {
+      busy = true;
+      next.setAttribute('aria-disabled', 'true');
+      [back, reset, random].forEach(button => { button.disabled = true; });
+      try {
+        await animateMove(frame);
+      } finally {
+        busy = false;
+        next.removeAttribute('aria-disabled');
+        [reset, random].forEach(button => { button.disabled = false; });
+      }
+    }
+    cursor++;
+    render();
+    if (frame.done) {
+      conclusionTitle.focus({ preventScroll: true });
+      conclusion.scrollIntoView({ behavior: reducedMotion.matches ? 'auto' : 'smooth' });
+    }
+  }
+
+  function restart(newInput) {
+    input = newInput;
+    steps = insertionTrace(input);
+    cursor = 0;
+    get('source-list').textContent = listText(input);
+    resetTask();
+    render();
+  }
+
+  next.addEventListener('click', advance);
+  back.addEventListener('click', () => {
+    if (busy || !cursor) return;
+    cursor--;
+    render();
+  });
+  reset.addEventListener('click', () => {
+    if (!busy) restart(input);
+  });
+  random.addEventListener('click', () => {
+    if (busy) return;
+    const values = input.map(() => 1 + Math.floor(Math.random() * 20));
+    if (values.every((value, index) => value === input[index])) values[0] = values[0] % 20 + 1;
+    restart(values);
+  });
+  openTask.addEventListener('click', () => {
+    if (conclusion.hidden) return;
+    orderTask.hidden = false;
+    openTask.hidden = true;
+    get('order-title').focus();
+  });
+  render();
+}
+
+const insertionCommands = [
+  'Считайте целые числа через пробел и сохраните их в списке a.',
+  'Передайте список a в функцию insertion_sort как параметр mas.',
+  'В функции определите длину списка mas и сохраните её в n.',
+  'Запустите цикл for i in range(1, n), чтобы перебрать элементы со второго до последнего.',
+  'В начале прохода сохраните mas[i] в key и присвойте j значение i − 1.',
+  'Проверьте условие цикла while: j ≥ 0 и mas[j] > key. Если оно выполняется, начните сдвиг. Иначе переходите к вставке.',
+  'Сдвиньте элемент на одну позицию вправо: mas[j + 1] = mas[j].',
+  'Уменьшите j на 1 и снова проверьте условие while.',
+  'После выхода из while запишите key в mas[j + 1]. Перейдите к следующему проходу for.',
+  'После завершения цикла for верните список mas из функции.',
+  'В основной программе выведите надпись «Отсортированный список:» и список, возвращённый функцией.',
+];
+
+function setupOrdering() {
+  const list = document.getElementById('insertion-order');
+  const result = document.getElementById('insertion-order-result');
+  const flowchart = document.getElementById('insertion-flowchart');
+  const check = document.getElementById('check-insertion-order');
+  const reset = document.getElementById('reset-insertion-order');
+  const startingOrder = [5, 1, 9, 4, 2, 10, 7, 0, 3, 8, 6];
+  let order = startingOrder.slice();
+  let draggedIndex = null;
+  let dropRow = null;
+
+  function clearResult() {
+    flowchart.hidden = true;
+    result.textContent = '';
+    result.classList.remove('correct');
+  }
+
+  function clearDropRow() {
+    dropRow?.classList.remove('drop-before', 'drop-after');
+    dropRow = null;
+  }
+
+  function isAfterMiddle(event, row) {
+    const bounds = row.getBoundingClientRect();
+    return event.clientY >= bounds.top + bounds.height / 2;
+  }
+
+  function moveCommand(from, to) {
+    if (from === to) return;
+    const [command] = order.splice(from, 1);
+    order.splice(to, 0, command);
+    clearResult();
+    draw();
+  }
+
+  function draw() {
+    draggedIndex = null;
+    clearDropRow();
+    list.replaceChildren();
+    order.forEach((command, index) => {
+      const item = document.createElement('li');
+      item.className = 'order-step';
+      item.draggable = true;
+
+      item.addEventListener('dragstart', event => {
+        if (event.target !== item) return;
+        draggedIndex = index;
+        item.classList.add('is-dragging');
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData('text/plain', insertionCommands[command]);
+      });
+      item.addEventListener('dragover', event => {
+        if (draggedIndex === null) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = 'move';
+        const after = isAfterMiddle(event, item);
+        clearDropRow();
+        item.classList.add(after ? 'drop-after' : 'drop-before');
+        dropRow = item;
+      });
+      item.addEventListener('dragleave', event => {
+        if (dropRow === item && !item.contains(event.relatedTarget)) clearDropRow();
+      });
+      item.addEventListener('drop', event => {
+        if (draggedIndex === null) return;
+        event.preventDefault();
+        const from = draggedIndex;
+        const insertion = index + Number(isAfterMiddle(event, item));
+        const to = insertion - Number(insertion > from);
+        list.children[from].classList.remove('is-dragging');
+        draggedIndex = null;
+        clearDropRow();
+        moveCommand(from, to);
+      });
+      item.addEventListener('dragend', () => {
+        item.classList.remove('is-dragging');
+        draggedIndex = null;
+        clearDropRow();
+      });
+      const text = document.createElement('span');
+      text.textContent = insertionCommands[command];
+      const controls = document.createElement('span');
+      controls.className = 'order-controls';
+
+      [-1, 1].forEach(direction => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        const action = direction < 0 ? 'выше' : 'ниже';
+        button.textContent = direction < 0 ? '↑' : '↓';
+        button.setAttribute('aria-label', 'Шаг ' + (index + 1) + ' — переместить ' + action);
+        const target = index + direction;
+        button.disabled = target < 0 || target >= order.length;
+        button.addEventListener('click', () => {
+          moveCommand(index, target);
+          const movedControls = list.children[target].lastElementChild;
+          const preferred = movedControls.children[direction < 0 ? 0 : 1];
+          const alternate = movedControls.children[direction < 0 ? 1 : 0];
+          (preferred.disabled ? alternate : preferred).focus({ preventScroll: true });
+        });
+        controls.append(button);
+      });
+      item.append(text, controls);
+      list.append(item);
+    });
+  }
+
+  check.addEventListener('click', () => {
+    const wrongIndex = order.findIndex((command, index) => command !== index);
+    if (wrongIndex !== -1) {
+      clearResult();
+      result.textContent = 'Проверьте, какая команда должна стоять на позиции ' + (wrongIndex + 1) + '.';
+      return;
+    }
+    result.textContent = 'Порядок верный. Блок-схема открыта.';
+    result.classList.add('correct');
+    flowchart.hidden = false;
+    document.getElementById('flow-title').focus();
+  });
+
+  function resetOrder() {
+    order = startingOrder.slice();
+    clearResult();
+    draw();
+  }
+
+  reset.addEventListener('click', resetOrder);
+  draw();
+  return resetOrder;
+}
+
+if (typeof document !== 'undefined') {
+  runDemo(setupOrdering());
+}
+</script>
+</body>
+</html>
