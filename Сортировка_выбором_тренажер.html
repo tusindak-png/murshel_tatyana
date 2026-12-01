@@ -1,0 +1,745 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Сортировка выбором · Пошаговая визуализация</title>
+<style>
+:root {
+  color-scheme: light;
+  --paper: #eff4fa;
+  --white: #fff;
+  --ink: #152743;
+  --muted: #465d77;
+  --line: #d5e1ed;
+  --navy: #132e4f;
+  --blue: #1753b7;
+  --blue-light: #e8f0fc;
+  --green: #1b6149;
+  --green-light: #e0f5e9;
+  --amber: #76500b;
+  --amber-light: #fff0c7;
+  --violet: #4d31a0;
+  --violet-light: #eee8fd;
+  --radius: 16px;
+}
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--ink); background: var(--paper); font: 1rem/1.5 "Segoe UI", system-ui, sans-serif; }
+h1, h2, h3, p, ol, dl, dd { margin: 0; }
+h1, h2, h3 { line-height: 1.14; letter-spacing: -.03em; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid #326adc; outline-offset: 3px; }
+.wrap { width: min(1150px, calc(100% - 56px)); margin-inline: auto; }
+header { background: var(--white); border-bottom: 1px solid var(--line); }
+.subject { min-height: 58px; display: flex; align-items: center; gap: 10px; font-weight: 700; }
+.subject-mark { display: grid; place-items: center; width: 31px; height: 31px; border-radius: 8px; color: #fff; background: var(--navy); font: bold 1rem monospace; }
+.hero { padding: 28px 0 26px; }
+h1 { font-size: clamp(2.4rem, 6vw, 4.3rem); }
+.lead { margin-top: 6px; color: var(--muted); font-size: clamp(1rem, 1.7vw, 1.18rem); }
+.rules { list-style: none; padding: 0; margin-top: 14px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; counter-reset: rule; }
+.rules li { counter-increment: rule; display: flex; align-items: start; gap: 10px; padding: 11px 13px; background: var(--white); border: 1px solid var(--line); border-radius: 11px; }
+.rules li::before { content: counter(rule); flex: 0 0 26px; height: 26px; display: grid; place-items: center; border-radius: 7px; color: #194982; background: var(--blue-light); font-size: .92rem; font-weight: 750; }
+.rules strong { display: block; }
+.rules p { color: var(--muted); font-size: .94rem; }
+h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); }
+h3 { font-size: 1.17rem; }
+.demo-heading { display: flex; gap: 8px 18px; flex-wrap: wrap; align-items: baseline; justify-content: space-between; margin-bottom: 9px; }
+.source { color: var(--muted); }
+code, .tile-value, .list-values, .scorecard dd { font-family: Consolas, "Liberation Mono", monospace; font-variant-numeric: tabular-nums; }
+.demo { display: grid; grid-template-columns: minmax(0, 2.05fr) minmax(255px, 1fr); gap: 12px; }
+.board, .stats, .log, .summary { border-radius: var(--radius); border: 1px solid var(--line); background: var(--white); }
+.board, .stats { padding: 16px 18px; }
+.board-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.pass-label { background: var(--blue-light); color: #204882; padding: 3px 9px; border-radius: 6px; font-weight: 700; }
+.legend { display: flex; align-items: center; gap: 3px 15px; flex-wrap: wrap; font-size: .86rem; color: var(--muted); margin: 6px 0 15px; }
+.legend span { display: inline-flex; align-items: center; gap: 5px; }
+.legend i { width: 11px; height: 11px; display: inline-block; border-radius: 3px; border: 1px solid; }
+.legend .in-place { background: var(--green-light); border-color: #69ad90; }
+.legend .minimum { background: var(--amber-light); border-color: #bd8e32; }
+.legend .probe { background: var(--blue-light); border-color: #5b8edc; }
+.legend .exchange { background: var(--violet-light); border-color: #815fc3; }
+.tiles { list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 0; gap: clamp(6px, 1.7vw, 14px); margin: 0 0 9px; }
+.tile { position: relative; min-width: 0; text-align: center; }
+.tile-value { display: grid; place-items: center; min-height: clamp(51px, 6.1vw, 73px); font-size: clamp(1.5rem, 4vw, 2.65rem); font-weight: 750; border-radius: 10px; background: #f2f6fa; border: 2px solid #d1deec; transition: background .18s, border .18s; position: relative; }
+.tile-value.in-place { color: var(--green); background: var(--green-light); border-color: #7fb89e; }
+.tile-value.minimum { color: var(--amber); background: var(--amber-light); border-color: #bf902d; }
+.tile-value.probe { color: #17488e; background: var(--blue-light); border-color: #5c8bd5; }
+.tile-value.exchange { color: var(--violet); background: var(--violet-light); border-color: #8867c8; }
+.tile-value.exchange.in-place { color: var(--green); background: var(--green-light); outline: 2px solid #8867c8; outline-offset: 2px; }
+.tile-value.moving { z-index: 2; }
+.tile-index { display: block; margin-top: 4px; font-size: .83rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tile-caption { display: block; min-height: 1.34rem; font-size: clamp(.70rem, 1.6vw, .83rem); color: var(--muted); }
+.partitions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.partition { padding: 6px 10px; border-radius: 8px; border: 1px solid #d5e0ec; background: #f4f7fb; }
+.partition:first-child { color: var(--green); border-color: #b8dccc; background: #edf8f2; }
+.partition h3 { font-size: .88rem; letter-spacing: 0; margin-bottom: 3px; }
+.list-values { font-size: .94rem; overflow-wrap: anywhere; }
+.buttons { display: flex; flex-wrap: wrap; gap: 7px; }
+button { min-height: 42px; border: 1px solid #b7c9df; border-radius: 8px; color: var(--ink); background: var(--white); font: inherit; font-weight: 700; padding: 7px 12px; cursor: pointer; }
+button:hover:not(:disabled) { border-color: #7594c3; background: #eaf1fb; }
+button:disabled { color: #687b92; background: #f5f7fa; cursor: default; }
+button[aria-disabled="true"] { cursor: wait; }
+button.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+button.primary:hover:not(:disabled) { background: #10428f; }
+button.primary:disabled { color: #687b92; background: #f5f7fa; border-color: #b7c9df; }
+.stats { display: flex; flex-direction: column; color: #fff; background: var(--navy); border-color: var(--navy); }
+.scores { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 11px 0 12px; }
+.scorecard { padding: 7px 10px; border-radius: 8px; background: #23476d; }
+.scorecard dt { color: #e4efff; font-size: .9rem; }
+.scorecard dd { font-size: 1.8rem; font-weight: 750; line-height: 1.17; }
+.status { border-left: 3px solid #e9ba64; padding-left: 9px; margin-bottom: 7px; }
+.status p { margin-top: 3px; font-size: .92rem; color: #d7e5f7; }
+.totals { margin-top: auto; padding-top: 7px; font-size: .91rem; color: #e4efff; }
+.log { margin: 13px 0 26px; overflow: hidden; }
+.log h2, .summary h2 { font-size: 1.28rem; padding: 12px 18px 10px; }
+.table-scroll { position: relative; max-height: 350px; overflow: auto; }
+table { border-collapse: collapse; width: 100%; text-align: left; font-size: .95rem; }
+.log table { min-width: 760px; }
+.minimum-cell { color: var(--amber); font-weight: 750; font-variant-numeric: tabular-nums; }
+th, td { padding: 7px 11px; border-bottom: 1px solid var(--line); }
+th:first-child, td:first-child { padding-left: 18px; }
+th:last-child, td:last-child { padding-right: 18px; }
+thead th { position: sticky; top: 0; z-index: 1; background: #e6eef9; color: #203c64; }
+tbody tr:last-child td { border-bottom: 0; }
+.trace-list { white-space: nowrap; }
+.exchange-label { color: var(--violet); font-weight: 750; }
+.pass-end td { background: #eaf7ef; color: #215742; font-weight: 750; }
+.summary { margin: -14px 0 12px; overflow: hidden; }
+.summary p { padding: 0 18px 12px; }
+.algorithm-conclusion { margin: 0 0 16px; padding: 16px 18px; border: 1px solid var(--line); border-left: 4px solid var(--blue); background: #f3f7fc; border-radius: var(--radius); }
+.algorithm-conclusion h2 { font-size: 1.28rem; }
+.algorithm-conclusion ul { margin: 6px 0 0; padding-left: 20px; }
+.algorithm-conclusion li + li { margin-top: 5px; }
+.algorithm-conclusion code { white-space: nowrap; }
+footer { padding: 12px 0; border-top: 1px solid var(--line); color: var(--muted); font-size: .88rem; }
+@media (max-width: 820px) { .wrap { width: calc(100% - 30px); } .demo { grid-template-columns: minmax(0, 1.55fr) minmax(230px, 1fr); } }
+@media (max-width: 615px) {
+  .rules, .demo { grid-template-columns: 1fr; }
+  .hero { padding-top: 19px; }
+  .board, .stats { padding-inline: 13px; }
+  .partition { padding-inline: 6px; }
+  .partition h3 { font-size: .83rem; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+.order-task { margin: 0 0 26px; padding: 17px 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--white); }
+.order-task h2 { font-size: 1.45rem; }
+.order-intro { margin-top: 5px; color: var(--muted); }
+.order-list { margin: 12px 0; padding: 0; list-style: none; display: grid; gap: 6px; counter-reset: command; }
+.order-step { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 9px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: #f5f8fc; counter-increment: command; }
+.order-step[draggable="true"] { cursor: grab; user-select: none; }
+.order-step.is-dragging { opacity: .48; cursor: grabbing; }
+.order-step.drop-before { box-shadow: inset 0 3px var(--blue); }
+.order-step.drop-after { box-shadow: inset 0 -3px var(--blue); }
+.order-step::before { content: counter(command); display: grid; place-items: center; width: 27px; height: 27px; border-radius: 6px; background: var(--blue-light); color: #204882; font-weight: 700; font-variant-numeric: tabular-nums; }
+.order-controls { display: flex; gap: 5px; }
+.order-controls button { width: 44px; min-height: 44px; padding: 0; }
+.order-result:empty { display: none; }
+.order-result { margin-top: 8px; color: #204882; font-weight: 700; }
+.order-result.correct { color: var(--green); }
+.flowchart { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.flowchart > p { margin: 6px 0 12px; color: var(--muted); }
+.flow-panels { display: grid; grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.flow-panel { padding: 12px; border: 1px solid var(--line); border-radius: 10px; }
+.flow-panel h3 { margin: 0 0 10px; }
+.flow-scroll { overflow-x: auto; }
+.flow-panel svg { display: block; width: 100%; height: auto; color: var(--ink); font: 16px "Segoe UI", system-ui, sans-serif; }
+.function-flow svg { min-width: 500px; }
+.main-flow svg { max-width: 340px; }
+.flow-panel text { fill: currentColor; text-anchor: middle; }
+.flow-panel .branch { text-anchor: start; font-size: 14px; font-weight: 700; }
+.flow-panel .terminal { fill: var(--green-light); stroke: #548b78; }
+.flow-panel .process { fill: var(--blue-light); stroke: #5378ac; }
+.flow-panel .loop { fill: var(--violet-light); stroke: #755ba8; }
+.flow-panel .decision { fill: var(--amber-light); stroke: #ac7928; }
+.flow-panel .terminal, .flow-panel .process, .flow-panel .loop, .flow-panel .decision { stroke-width: 1.6; }
+.flow-panel .line, .flow-panel .arrow { fill: none; stroke: #34567b; stroke-width: 1.8; }
+.flow-panel .junction { fill: #34567b; }
+@media (max-width: 860px) { .flow-panels { grid-template-columns: 1fr; } }
+@media (max-width: 520px) {
+  .order-task { padding-inline: 12px; }
+  .order-step { grid-template-columns: auto minmax(0, 1fr); align-items: start; }
+  .order-controls { grid-column: 2; justify-self: end; }
+}
+</style>
+</head>
+<body>
+<header><div class="wrap subject"><span class="subject-mark" aria-hidden="true">[]</span>Информатика · 10 класс</div></header>
+<main class="wrap">
+  <section class="hero" aria-labelledby="title">
+    <h1 id="title">Сортировка выбором</h1>
+    <p class="lead">На каждом проходе выбираем наименьший элемент из неотсортированной части.</p>
+    <ol class="rules" aria-label="Как работает алгоритм">
+      <li><div><strong>Начинаем поиск</strong><p>Первый элемент неотсортированной части считаем текущим минимумом.</p></div></li>
+      <li><div><strong>Сравниваем с минимумом</strong><p>Просматриваем оставшиеся элементы слева направо. Если число меньше, оно становится новым минимумом.</p></div></li>
+      <li><div><strong>Ставим минимум на место</strong><p>Обмениваем минимум с первым элементом рабочей части. Если минимум уже там, пропускаем обмен. Повторяем для оставшихся элементов.</p></div></li>
+    </ol>
+  </section>
+
+  <section aria-labelledby="demo-title">
+    <div class="demo-heading">
+      <h2 id="demo-title">Пошаговая демонстрация</h2>
+      <p class="source">Исходный список <code id="source-list">[5, 3, 8, 4, 6]</code></p>
+    </div>
+    <div class="demo">
+      <div class="board">
+        <div class="board-head"><h3>Состояние списка</h3><span id="pass-label" class="pass-label">Перед первым проходом</span></div>
+        <ol id="tiles" class="tiles" aria-label="Текущее состояние списка"></ol>
+        <div class="legend" aria-label="Обозначения">
+          <span><i class="in-place"></i>На своём месте</span>
+          <span><i class="minimum"></i>Минимум</span>
+          <span><i class="probe"></i>Проверяемый элемент</span>
+          <span><i class="exchange"></i>Обмен</span>
+        </div>
+        <div class="partitions">
+          <div class="partition"><h3>Отсортированная часть</h3><p class="list-values" id="sorted">[]</p></div>
+          <div class="partition"><h3>Неотсортированная часть</h3><p class="list-values" id="unsorted">[5, 3, 8, 4, 6]</p></div>
+        </div>
+        <div class="buttons">
+          <button type="button" class="primary" id="next">Следующий шаг</button>
+          <button type="button" id="back" disabled>На шаг назад</button>
+          <button type="button" id="reset">С начала</button>
+          <button type="button" id="random">Случайный массив</button>
+        </div>
+      </div>
+      <aside class="stats" aria-labelledby="stats-title">
+        <h3 id="stats-title">За текущий проход</h3>
+        <dl class="scores">
+          <div class="scorecard"><dt>Сравнения</dt><dd id="pass-comparisons">0</dd></div>
+          <div class="scorecard"><dt>Обмены</dt><dd id="pass-swaps">0</dd></div>
+        </dl>
+        <div class="status" role="status" aria-live="polite" aria-atomic="true">
+          <strong id="action">Начинаем с числа 5</strong>
+          <p id="note">Первый элемент рабочей части — начальный минимум. Нажмите «Следующий шаг», чтобы сравнить его с числом 3.</p>
+        </div>
+        <p class="totals" id="totals">Всего сравнений: 0 · обменов: 0</p>
+      </aside>
+    </div>
+
+    <section class="log" aria-labelledby="trace-title">
+      <h2 id="trace-title">Таблица трассировки</h2>
+      <div class="table-scroll" tabindex="0" aria-label="Прокрутка таблицы трассировки">
+        <table>
+          <thead><tr><th scope="col">№ прохода</th><th scope="col">Шаг</th><th scope="col">Сравниваемые элементы</th><th scope="col">Текущий минимум</th><th scope="col">Обмен</th><th scope="col">Состояние списка</th></tr></thead>
+          <tbody id="trace"><tr><td colspan="6">Строки появятся после выполнения шагов.</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+    <section id="summary" class="summary" hidden aria-labelledby="summary-title">
+      <h2 id="summary-title">Сортировка завершена</h2>
+      <p id="summary-content"></p>
+    </section>
+    <section id="algorithm-conclusion" class="algorithm-conclusion" hidden aria-labelledby="algorithm-conclusion-title">
+      <h2 id="algorithm-conclusion-title">Вывод об особенностях сортировки выбором</h2>
+      <ul>
+        <li><strong>Поиск минимума.</strong> Алгоритм просматривает всю неотсортированную часть. Если встречается число меньше текущего минимума, запоминает его индекс.</li>
+        <li><strong>Отсортированная часть.</strong> После поиска минимум занимает первую позицию неотсортированной части. На следующем проходе поиск начинается на одну позицию правее.</li>
+        <li><strong>Сравнения.</strong> Каждый проход содержит на одно сравнение меньше предыдущего. В этой трассировке <span id="comparison-breakdown"></span> сравнений. Для массива из <code>n</code> элементов всегда выполняется <code>n(n − 1)/2</code> сравнений. Сложность по времени — <code>O(n²)</code>.</li>
+        <li><strong>Обмены.</strong> За проход возможен один обмен. Если минимум уже на нужной позиции, обмен пропускается. На отсортированном массиве обменов будет 0.</li>
+      </ul>
+    </section>
+    <noscript><p>Для запуска пошаговой демонстрации включите JavaScript.</p></noscript>
+  </section>
+  <section id="order-task" class="order-task" hidden aria-labelledby="order-title">
+    <h2 id="order-title">Составьте словесный алгоритм</h2>
+    <p class="order-intro">Расставьте команды от ввода списка до вывода результата. Перетаскивайте строки мышью или перемещайте их кнопками ↑ и ↓. Затем проверьте порядок.</p>
+    <ol class="order-list" id="selection-order"></ol>
+    <div class="buttons">
+      <button class="primary" type="button" id="check-selection-order">Проверить порядок</button>
+      <button type="button" id="reset-selection-order">Сбросить порядок</button>
+    </div>
+    <p class="order-result" id="selection-order-result" role="status"></p>
+
+    <section class="flowchart" id="selection-flowchart" hidden aria-labelledby="flow-title">
+      <h2 id="flow-title" tabindex="-1">Блок-схема программы</h2>
+      <p>Внешний цикл перебирает позиции <code>i</code>. Внутренний цикл ищет минимум по индексам <code>j</code>, затем программа решает, нужен ли обмен.</p>
+      <div class="flow-panels">
+        <div class="flow-panel function-flow">
+          <h3>Функция <code>selection_sort(mas)</code></h3>
+          <div class="flow-scroll" tabindex="0" aria-label="Прокрутка схемы функции">
+            <svg viewBox="0 0 636 983" role="img" aria-labelledby="function-flow-title function-flow-desc" xmlns="http://www.w3.org/2000/svg">
+              <title id="function-flow-title">Схема функции selection_sort</title>
+              <desc id="function-flow-desc">Определяем n. Для каждого i из range(n - 1) задаём m равным i и j равным i плюс один. Пока j меньше n, при mas[j] меньше mas[m] присваиваем m значение j. После каждого сравнения увеличиваем j. По окончании поиска при m, не равном i, меняем элементы местами. Затем переходим к следующей итерации for. После всех проходов возвращаем mas.</desc>
+              <defs>
+                <marker id="selection-function-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                  <path d="M0 0 10 5 0 10Z" fill="#34567b"/>
+                </marker>
+              </defs>
+              <g marker-end="url(#selection-function-arrow)">
+                <path class="arrow" d="M305 54V78"/>
+                <path class="arrow" d="M305 122V150"/>
+                <path class="arrow" d="M305 222V246"/>
+                <path class="arrow" d="M305 302V320"/>
+                <path class="arrow" d="M305 392V423"/>
+                <path class="arrow" d="M305 495V525"/>
+                <path class="arrow" d="M305 569V599"/>
+                <path class="arrow" d="M165 459H135V622H197"/>
+                <path class="arrow" d="M305 645V670H86V356H188"/>
+                <path class="arrow" d="M422 356H533V722H450"/>
+                <path class="arrow" d="M305 758V785"/>
+                <path class="arrow" d="M305 833V852H32V186H157"/>
+                <path class="arrow" d="M453 186H606V892H423"/>
+                <path class="arrow" d="M305 914V940"/>
+              </g>
+              <path class="line" d="M160 722H32"/>
+              <circle class="junction" cx="32" cy="722" r="3"/>
+
+              <rect class="terminal" x="211" y="16" width="188" height="38" rx="19"/>
+              <text x="305" y="41">Начало функции</text>
+              <rect class="process" x="197" y="78" width="216" height="44"/>
+              <text x="305" y="106">n ← len(mas)</text>
+              <path class="loop" d="M183 150H427L453 186 427 222H183L157 186Z"/>
+              <text x="305" y="192">for i in range(n - 1)</text>
+              <rect class="process" x="197" y="246" width="216" height="56"/>
+              <text x="305" y="268">m ← i</text>
+              <text x="305" y="290">j ← i + 1</text>
+              <path class="decision" d="M305 320 422 356 305 392 188 356Z"/>
+              <text x="305" y="352">while</text>
+              <text x="305" y="372">j &lt; n?</text>
+              <path class="decision" d="M305 423 445 459 305 495 165 459Z"/>
+              <text x="305" y="464">mas[j] &lt; mas[m]?</text>
+              <rect class="process" x="197" y="525" width="216" height="44"/>
+              <text x="305" y="553">m ← j</text>
+              <rect class="process" x="197" y="599" width="216" height="46"/>
+              <text x="305" y="628">j ← j + 1</text>
+              <path class="decision" d="M305 686 450 722 305 758 160 722Z"/>
+              <text x="305" y="727">m != i?</text>
+              <rect class="process" x="141" y="785" width="328" height="48"/>
+              <text x="305" y="815">mas[i], mas[m] ← mas[m], mas[i]</text>
+              <rect class="process" x="187" y="870" width="236" height="44"/>
+              <text x="305" y="898">return mas</text>
+              <rect class="terminal" x="211" y="940" width="188" height="38" rx="19"/>
+              <text x="305" y="965">Конец функции</text>
+
+              <text class="branch" x="317" y="239">Есть следующее i</text>
+              <text class="branch" x="458" y="177">Диапазон исчерпан</text>
+              <text class="branch" x="317" y="414">Да</text>
+              <text class="branch" x="433" y="346">Нет</text>
+              <text class="branch" x="317" y="516">Да</text>
+              <text class="branch" x="136" y="449">Нет</text>
+              <text class="branch" x="317" y="779">Да</text>
+              <text class="branch" x="118" y="711">Нет</text>
+            </svg>
+          </div>
+        </div>
+        <div class="flow-panel main-flow">
+          <h3>Основная программа</h3>
+          <svg viewBox="0 0 320 370" role="img" aria-labelledby="main-flow-title main-flow-desc" xmlns="http://www.w3.org/2000/svg">
+            <title id="main-flow-title">Ввод, вызов функции и вывод</title>
+            <desc id="main-flow-desc">Считываем целые числа через пробел в список a, вызываем selection_sort(a) и выводим возвращённый список.</desc>
+            <defs>
+              <marker id="selection-main-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                <path d="M0 0 10 5 0 10Z" fill="#34567b"/>
+              </marker>
+            </defs>
+            <g marker-end="url(#selection-main-arrow)">
+              <path class="arrow" d="M160 54V82"/>
+              <path class="arrow" d="M160 138V165"/>
+              <path class="arrow" d="M160 221V248"/>
+              <path class="arrow" d="M160 303V328"/>
+            </g>
+            <rect class="terminal" x="81" y="16" width="158" height="38" rx="19"/>
+            <text x="160" y="41">Начало</text>
+            <path class="process" d="M51 82H285L269 138H35Z"/>
+            <text x="160" y="105">Ввести целые числа</text>
+            <text x="160" y="125">через пробел в список a</text>
+            <rect class="process" x="36" y="165" width="248" height="56"/>
+            <path class="line" d="M49 166V220M271 166V220"/>
+            <text x="160" y="188">Вызвать selection_sort(a)</text>
+            <text x="160" y="209">Получить результат</text>
+            <path class="process" d="M51 248H285L269 303H35Z"/>
+            <text x="160" y="271">Вывести отсортированный</text>
+            <text x="160" y="291">список</text>
+            <rect class="terminal" x="81" y="328" width="158" height="38" rx="19"/>
+            <text x="160" y="353">Конец</text>
+          </svg>
+        </div>
+      </div>
+    </section>
+  </section>
+</main>
+<footer><div class="wrap">Информатика · Алгоритмы сортировки</div></footer>
+<script>
+'use strict';
+
+const original = [5, 3, 8, 4, 6];
+const listText = numbers => '[' + numbers.join(', ') + ']';
+
+function selectionTrace(input) {
+  const list = input.slice();
+  const trace = [];
+  let comparisons = 0;
+  let swaps = 0;
+
+  for (let i = 0; i < list.length - 1; i++) {
+    let minIndex = i;
+    let step = 0;
+    const pass = i + 1;
+    for (let j = i + 1; j < list.length; j++) {
+      const candidate = minIndex;
+      const value = list[j];
+      const minimum = list[candidate];
+      const lower = value < minimum;
+      if (lower) minIndex = j;
+      step++;
+      comparisons++;
+      trace.push({
+        type: 'comparison', pass, step, comparisons, swaps, fixed: i,
+        list: list.slice(), candidate, j, minimum, value, lower, minIndex,
+      });
+    }
+
+    const targetValue = list[i];
+    const chosen = list[minIndex];
+    const exchanged = minIndex !== i;
+    if (exchanged) {
+      [list[i], list[minIndex]] = [list[minIndex], list[i]];
+      swaps++;
+    }
+    const done = i === list.length - 2;
+    trace.push({
+      type: 'selection', pass, step: step + 1, passComparisons: step, comparisons, swaps,
+      fixed: done ? list.length : i + 1, list: list.slice(), i, minIndex,
+      chosen, targetValue, exchanged, done,
+    });
+  }
+  return trace;
+}
+
+function runDemo() {
+  const get = id => document.getElementById(id);
+  const tiles = get('tiles');
+  const trace = get('trace');
+  const summary = get('summary');
+  const conclusion = get('algorithm-conclusion');
+  const orderTask = get('order-task');
+  const scroll = trace.closest('.table-scroll');
+  const next = get('next');
+  const back = get('back');
+  const reset = get('reset');
+  const random = get('random');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let input = original;
+  let steps = selectionTrace(input);
+  let cursor = 0;
+  let busy = false;
+
+  const cells = original.map((_, index) => {
+    const item = document.createElement('li');
+    item.className = 'tile';
+    const value = document.createElement('span');
+    value.className = 'tile-value';
+    const indexLabel = document.createElement('span');
+    indexLabel.className = 'tile-index';
+    indexLabel.textContent = 'Индекс ' + index;
+    const caption = document.createElement('span');
+    caption.className = 'tile-caption';
+    item.append(value, indexLabel, caption);
+    tiles.append(item);
+    return { value, caption };
+  });
+
+  function paintList(list, fixed, roles) {
+    cells.forEach(({ value, caption }, i) => {
+      const role = roles.get(i);
+      value.textContent = list[i];
+      value.className = 'tile-value' + (i < fixed ? ' in-place' : '') + (role ? ' ' + role.style : '');
+      caption.textContent = role?.label ?? (i < fixed ? 'На месте' : '');
+    });
+    get('sorted').textContent = listText(list.slice(0, fixed));
+    get('unsorted').textContent = listText(list.slice(fixed));
+  }
+
+  function addRow(values, summary = false) {
+    const row = trace.insertRow();
+    if (summary) row.className = 'pass-end';
+    values.forEach((value, index) => {
+      const cell = row.insertCell();
+      cell.textContent = value;
+      if (summary) cell.colSpan = index === 0 ? 2 : 4;
+      if (!summary && index === 3) cell.className = 'minimum-cell';
+      if (!summary && index === 5) cell.className = 'trace-list';
+      if (!summary && index === 4 && value.includes('↔')) cell.className = 'exchange-label';
+    });
+  }
+
+  function showTrace() {
+    trace.replaceChildren();
+    if (!cursor) {
+      const cell = trace.insertRow().insertCell();
+      cell.colSpan = 6;
+      cell.textContent = 'Строки появятся после выполнения шагов.';
+      return;
+    }
+
+    for (const frame of steps.slice(0, cursor)) {
+      if (frame.type === 'comparison') {
+        addRow([frame.pass, frame.step, frame.minimum + ' и ' + frame.value, frame.list[frame.minIndex], '—', listText(frame.list)]);
+      } else {
+        const swap = frame.exchanged ? frame.targetValue + ' ↔ ' + frame.chosen : 'Без обмена';
+        addRow([frame.pass, frame.step, '—', frame.chosen, swap, listText(frame.list)]);
+        addRow(['Итог прохода ' + frame.pass, 'Сравнения: ' + frame.passComparisons + ' · Обмены: ' + Number(frame.exchanged)], true);
+      }
+    }
+    scroll.scrollTop = scroll.scrollHeight;
+  }
+
+  function render() {
+    const frame = steps[cursor - 1];
+    const roles = new Map();
+    const upcoming = steps[cursor];
+    next.disabled = cursor === steps.length;
+    back.disabled = cursor === 0;
+    get('pass-label').textContent = frame ? 'Проход ' + frame.pass + ' · шаг ' + frame.step : 'Перед первым проходом';
+    get('pass-comparisons').textContent = frame?.passComparisons ?? frame?.step ?? 0;
+    get('pass-swaps').textContent = frame?.exchanged ? '1' : '0';
+    get('totals').textContent = 'Всего сравнений: ' + (frame?.comparisons ?? 0) + ' · обменов: ' + (frame?.swaps ?? 0);
+
+    if (!frame) {
+      roles.set(0, { style: 'minimum', label: 'Минимум' });
+      get('action').textContent = 'Начинаем с числа ' + input[0];
+      get('note').textContent = 'Первый элемент рабочей части — начальный минимум. Нажмите «Следующий шаг», чтобы сравнить его с числом ' + input[1] + '.';
+    } else if (frame.type === 'comparison') {
+      const stayed = !frame.lower;
+      roles.set(frame.candidate, { style: stayed ? 'minimum' : 'probe', label: stayed ? 'Минимум' : 'Был минимум' });
+      roles.set(frame.j, { style: stayed ? 'probe' : 'minimum', label: stayed ? 'Проверяем' : 'Новый минимум' });
+      const relation = frame.lower ? '<' : frame.value === frame.minimum ? '=' : '>';
+      get('action').textContent = frame.value + ' ' + relation + ' ' + frame.minimum;
+      const minimum = stayed ? frame.minimum : frame.value;
+      get('note').textContent = (stayed ? 'Минимум остаётся ' : 'Новый минимум — ') + minimum + '.'
+        + (upcoming?.type === 'selection' ? ' Поиск закончен. Следующий шаг — поставить минимум на место.' : '');
+    } else {
+      if (frame.exchanged) {
+        roles.set(frame.i, { style: 'exchange', label: 'На месте' });
+        roles.set(frame.minIndex, { style: 'exchange', label: 'После обмена' });
+      }
+      get('action').textContent = frame.exchanged ? 'Обмен: ' + frame.targetValue + ' ↔ ' + frame.chosen : 'Минимум уже на месте';
+      get('note').textContent = frame.done
+        ? 'Минимум занял свою позицию. Последний элемент тоже на своём месте.'
+        : 'Число ' + frame.chosen + ' на своём месте. На следующем проходе начнём поиск в оставшейся части.';
+      if (frame.done) {
+        get('summary-content').textContent = listText(frame.list) + ' · проходы: ' + frame.pass
+          + ' · сравнения: ' + frame.comparisons + ' · обмены: ' + frame.swaps + '.';
+        const comparisonsByPass = steps.filter(step => step.type === 'selection')
+          .map(step => step.passComparisons);
+        get('comparison-breakdown').textContent = comparisonsByPass.join(' + ') + ' = ' + frame.comparisons;
+      }
+    }
+
+    paintList(frame?.list ?? input, frame?.fixed ?? 0, roles);
+    showTrace();
+    const finished = Boolean(frame?.done);
+    summary.hidden = !finished;
+    conclusion.hidden = !finished;
+    orderTask.hidden = !finished;
+  }
+
+  async function advance() {
+    if (busy || cursor === steps.length) return;
+    const frame = steps[cursor];
+    if (frame.exchanged && !reducedMotion.matches && typeof cells[0].value.animate === 'function') {
+      busy = true;
+      next.setAttribute('aria-disabled', 'true');
+      random.disabled = true;
+      const { i, minIndex } = frame;
+      const previous = steps[cursor - 1];
+      const left = cells[i].value;
+      const right = cells[minIndex].value;
+      paintList(previous.list, previous.fixed, new Map([
+        [i, { style: 'exchange', label: 'Первая позиция' }],
+        [minIndex, { style: 'exchange', label: 'Минимум' }],
+      ]));
+      get('action').textContent = 'Меняем местами ' + frame.targetValue + ' и ' + frame.chosen;
+      get('note').textContent = 'Минимум перемещается в начало рабочей части.';
+      const distance = right.getBoundingClientRect().left - left.getBoundingClientRect().left;
+      left.classList.add('moving');
+      right.classList.add('moving');
+      const move = (cell, dx, arc) => cell.animate(
+        [{ transform: 'translate(0, 0)' }, { transform: 'translate(' + dx / 2 + 'px,' + arc + 'px)' }, { transform: 'translateX(' + dx + 'px)' }],
+        { duration: 560, easing: 'ease-in-out' },
+      );
+      try {
+        await Promise.allSettled([move(left, distance, -10).finished, move(right, -distance, 10).finished]);
+      } finally {
+        busy = false;
+        next.removeAttribute('aria-disabled');
+        random.disabled = false;
+      }
+    }
+    cursor++;
+    render();
+  }
+
+  next.addEventListener('click', advance);
+  back.addEventListener('click', () => {
+    if (busy || !cursor) return;
+    cursor--;
+    render();
+  });
+  reset.addEventListener('click', () => {
+    if (busy) return;
+    cursor = 0;
+    render();
+  });
+  random.addEventListener('click', () => {
+    if (busy) return;
+    const generated = input.map(() => 1 + Math.floor(Math.random() * 20));
+    if (generated.every((number, index) => number === input[index])) {
+      generated[0] = generated[0] % 20 + 1;
+    }
+    input = generated;
+    steps = selectionTrace(input);
+    cursor = 0;
+    get('source-list').textContent = listText(input);
+    render();
+  });
+  render();
+}
+
+const selectionCommands = [
+  'Считайте целые числа через пробел в список a и передайте его в функцию selection_sort как параметр mas.',
+  'В функции определите длину списка mas и сохраните её в n.',
+  'Запустите внешний цикл for i in range(n - 1). Для каждого i найдите элемент, который займёт эту позицию.',
+  'В начале каждого прохода задайте m = i. Считайте элемент с индексом i текущим минимумом.',
+  'Затем задайте j = i + 1, чтобы начать поиск со следующей позиции.',
+  'Во внутреннем цикле while j < n сравнивайте mas[j] с mas[m].',
+  'Если mas[j] < mas[m], запомните индекс нового минимума: m = j.',
+  'После каждого сравнения увеличьте j на 1, независимо от того, изменился ли минимум. Снова проверьте j < n.',
+  'Когда поиск завершится, проверьте m != i. Если индексы различаются, обменяйте mas[i] и mas[m]. Затем перейдите к следующему проходу for.',
+  'После завершения внешнего цикла верните список mas командой return.',
+  'В основной программе выведите список, который вернула функция.',
+];
+
+function setupSelectionOrdering() {
+  const list = document.getElementById('selection-order');
+  const result = document.getElementById('selection-order-result');
+  const flowchart = document.getElementById('selection-flowchart');
+  const check = document.getElementById('check-selection-order');
+  const reset = document.getElementById('reset-selection-order');
+  const startingOrder = [5, 1, 9, 4, 2, 10, 7, 0, 3, 8, 6];
+  let order = startingOrder.slice();
+  let draggedIndex = null;
+  let dropRow = null;
+
+  function clearResult() {
+    flowchart.hidden = true;
+    result.textContent = '';
+    result.classList.remove('correct');
+  }
+
+  function clearDropRow() {
+    dropRow?.classList.remove('drop-before', 'drop-after');
+    dropRow = null;
+  }
+
+  function isAfterMiddle(event, row) {
+    const bounds = row.getBoundingClientRect();
+    return event.clientY >= bounds.top + bounds.height / 2;
+  }
+
+  function moveCommand(from, to) {
+    if (from === to) return;
+    const [command] = order.splice(from, 1);
+    order.splice(to, 0, command);
+    clearResult();
+    draw();
+  }
+
+  function draw() {
+    draggedIndex = null;
+    clearDropRow();
+    list.replaceChildren();
+    order.forEach((command, index) => {
+      const item = document.createElement('li');
+      item.className = 'order-step';
+      item.draggable = true;
+
+      item.addEventListener('dragstart', event => {
+        if (event.target !== item) return;
+        draggedIndex = index;
+        item.classList.add('is-dragging');
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData('text/plain', selectionCommands[command]);
+      });
+      item.addEventListener('dragover', event => {
+        if (draggedIndex === null) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = 'move';
+        const after = isAfterMiddle(event, item);
+        clearDropRow();
+        item.classList.add(after ? 'drop-after' : 'drop-before');
+        dropRow = item;
+      });
+      item.addEventListener('dragleave', event => {
+        if (dropRow === item && !item.contains(event.relatedTarget)) clearDropRow();
+      });
+      item.addEventListener('drop', event => {
+        if (draggedIndex === null) return;
+        event.preventDefault();
+        const from = draggedIndex;
+        const insertion = index + Number(isAfterMiddle(event, item));
+        const to = insertion - Number(insertion > from);
+        list.children[from].classList.remove('is-dragging');
+        draggedIndex = null;
+        clearDropRow();
+        moveCommand(from, to);
+      });
+      item.addEventListener('dragend', () => {
+        item.classList.remove('is-dragging');
+        draggedIndex = null;
+        clearDropRow();
+      });
+      const text = document.createElement('span');
+      text.textContent = selectionCommands[command];
+      const controls = document.createElement('span');
+      controls.className = 'order-controls';
+
+      [-1, 1].forEach(direction => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        const action = direction < 0 ? 'выше' : 'ниже';
+        button.textContent = direction < 0 ? '↑' : '↓';
+        button.setAttribute('aria-label', 'Шаг ' + (index + 1) + ' — переместить ' + action);
+        const target = index + direction;
+        button.disabled = target < 0 || target >= order.length;
+        button.addEventListener('click', () => {
+          moveCommand(index, target);
+          const movedControls = list.children[target].lastElementChild;
+          const preferred = movedControls.children[direction < 0 ? 0 : 1];
+          const alternate = movedControls.children[direction < 0 ? 1 : 0];
+          (preferred.disabled ? alternate : preferred).focus({ preventScroll: true });
+        });
+        controls.append(button);
+      });
+      item.append(text, controls);
+      list.append(item);
+    });
+  }
+
+  check.addEventListener('click', () => {
+    const wrongIndex = order.findIndex((command, index) => command !== index);
+    if (wrongIndex !== -1) {
+      clearResult();
+      result.textContent = 'Проверьте, какая команда должна стоять на позиции ' + (wrongIndex + 1) + '.';
+      return;
+    }
+    result.textContent = 'Порядок верный. Блок-схема открыта.';
+    result.classList.add('correct');
+    flowchart.hidden = false;
+    document.getElementById('flow-title').focus();
+  });
+
+  reset.addEventListener('click', () => {
+    order = startingOrder.slice();
+    clearResult();
+    draw();
+  });
+  draw();
+}
+
+if (typeof document !== 'undefined') {
+  runDemo();
+  setupSelectionOrdering();
+}
+</script>
+</body>
+</html>
